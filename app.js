@@ -475,28 +475,34 @@ function renderLibrary(){
 
 // ---------- Coverage ----------
 function bodyMapSVG(cov){
-  const col=m=>{const t=cov[m]?.total||0;return t===0?'#d1d5db':t<6?'#fbbf24':t>22?'#ef4444':'#14b8a6';};
-  const part=(x,y,w,h,m,rx=8)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${col(m)}" opacity=".88"><title>${MUSCLES[m]}: ${cov[m].total} sets</title></rect>`;
-  const front=`<svg width="140" height="300" viewBox="0 0 140 300"><circle cx="70" cy="24" r="16" fill="#d1d5db"/>
-   ${part(28,44,26,18,'front-delts')}${part(86,44,26,18,'front-delts')}
-   ${part(42,62,26,30,'chest-upper')}${part(72,62,26,30,'chest-upper')}
-   ${part(42,94,26,24,'chest-mid')}${part(72,94,26,24,'chest-mid')}
-   ${part(16,66,16,52,'biceps')}${part(108,66,16,52,'biceps')}
-   ${part(54,120,32,30,'upper-abs')}${part(54,152,32,28,'lower-abs')}
-   ${part(36,184,28,62,'quads')}${part(76,184,28,62,'quads')}
-   ${part(40,250,22,42,'calves')}${part(78,250,22,42,'calves')}
-   <text x="70" y="298" text-anchor="middle" font-size="11" fill="var(--muted)">FRONT</text></svg>`;
-  const back=`<svg width="140" height="300" viewBox="0 0 140 300"><circle cx="70" cy="24" r="16" fill="#d1d5db"/>
-   ${part(46,42,48,20,'traps')}${part(24,48,20,20,'rear-delts')}${part(96,48,20,20,'rear-delts')}
-   ${part(36,66,30,54,'lats')}${part(74,66,30,54,'lats')}
-   ${part(14,70,16,52,'triceps')}${part(110,70,16,52,'triceps')}
-   ${part(52,124,36,26,'lower-back')}
-   ${part(38,154,28,34,'glutes')}${part(74,154,28,34,'glutes')}
-   ${part(40,192,24,54,'hamstrings')}${part(76,192,24,54,'hamstrings')}
-   ${part(42,250,20,42,'calves')}${part(78,250,20,42,'calves')}
-   <text x="70" y="298" text-anchor="middle" font-size="11" fill="var(--muted)">BACK</text></svg>`;
-  return `<div style="display:flex;gap:6px;justify-content:center">${front}${back}</div>
-   <p class="muted" style="text-align:center">Grey = untrained · Amber = low · Teal = trained · Red = very high</p>`;
+  // Anatomical front/back muscle figures (react-body-highlighter, MIT — see anatomy.js)
+  const MAP={'chest':['chest-upper','chest-mid','chest-lower'],'abs':['upper-abs','lower-abs','deep-core'],
+    'obliques':['obliques'],'biceps':['biceps'],'triceps':['triceps'],'forearm':['forearms'],
+    'front-deltoids':['front-delts','side-delts'],'back-deltoids':['rear-delts'],'neck':['neck'],
+    'trapezius':['traps'],'upper-back':['lats','mid-back'],'lower-back':['lower-back'],
+    'gluteal':['glutes'],'hamstring':['hamstrings'],'quadriceps':['quads'],'calves':['calves'],
+    'left-soleus':['calves'],'right-soleus':['calves'],'abductors':['hip-abductors'],'adductor':['hip-adductors']};
+  const setsFor=slug=>{const ids=MAP[slug];if(!ids)return null;
+    return Math.max(...ids.map(id=>cov[id]?.total||0));};
+  const labelFor=slug=>{const ids=MAP[slug];if(!ids)return slug;
+    return ids.map(id=>`${MUSCLES[id]}: ${cov[id]?.total||0} sets`).join(' · ');};
+  const fill=slug=>{
+    if(slug==='head'||slug==='knees')return '#d9c6b4';
+    const t=setsFor(slug);if(t===null)return '#d9c6b4';
+    if(t===0)return '#cbb9a8';          // untrained — pale
+    if(t<6)return '#f2b880';            // low — light amber
+    if(t<=14)return '#e76f51';          // trained — muscle red
+    if(t<=22)return '#c1443c';          // high — deep red
+    return '#7f1d2d';                   // very high — dark red
+  };
+  const figure=(view,label)=>{
+    const parts=((window.ANATOMY||{})[view]||[]).map(part=>
+      part.points.map(pts=>`<polygon points="${pts}" fill="${fill(part.muscle)}" stroke="rgba(255,255,255,.65)" stroke-width="5" stroke-linejoin="round"><title>${esc(labelFor(part.muscle))}</title></polygon>`).join('')
+    ).join('');
+    return `<figure style="margin:0;text-align:center"><svg width="168" height="336" viewBox="0 0 1000 2000" role="img" aria-label="Human muscle anatomy, ${label.toLowerCase()} view">${parts}</svg><figcaption style="font-weight:700;letter-spacing:.08em">${label}</figcaption></figure>`;
+  };
+  return `<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">${figure('front','FRONT')}${figure('back','BACK')}</div>
+   <p class="muted" style="text-align:center">Pale = untrained · Amber = low (&lt;6 sets) · Red = trained · Deep red = high · Dark = very high (&gt;22)<br>Tap/hover a muscle for its weekly sets. Detail per muscle below.</p>`;
 }
 function renderCoverage(){
   const cov=coverage();
