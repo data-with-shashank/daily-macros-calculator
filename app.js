@@ -1,872 +1,316 @@
-// AI Personal Trainer — deterministic programming engine + on-device coach
-// Architecture: structured exercise DB (exercises.js) -> generator -> validator/coverage -> UI.
-// No LLM generates routines; coaching answers are rule-based from the user's own data.
-'use strict';
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const uid = () => Math.random().toString(36).slice(2, 9);
-const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
-
-const MUSCLES = {
- 'chest-upper':'Upper Chest','chest-mid':'Chest','chest-lower':'Lower Chest','lats':'Lats','mid-back':'Mid-Back','traps':'Traps',
- 'front-delts':'Front Delts','side-delts':'Side Delts','rear-delts':'Rear Delts','biceps':'Biceps','triceps':'Triceps','forearms':'Forearms',
- 'quads':'Quads','hamstrings':'Hamstrings','glutes':'Glutes','hip-abductors':'Hip Abductors','hip-adductors':'Hip Adductors','calves':'Calves',
- 'upper-abs':'Upper Abs','lower-abs':'Lower Abs','obliques':'Obliques','deep-core':'Deep Core','lower-back':'Lower Back'};
-const LIMITATIONS = [['knee','Knees'],['shoulder','Shoulders'],['lower-back','Lower back'],['wrist','Wrists'],['elbow','Elbows'],['hip','Hips'],['neck','Neck'],['balance','Balance']];
-const GOAL_SCHEMES = {
- fatLoss:{sets:3,reps:'12–15',rest:50,label:'Fat loss: moderate load, short rests, keep moving'},
- muscleGain:{sets:4,reps:'8–12',rest:90,label:'Hypertrophy: controlled reps, 1–3 reps in reserve'},
- strength:{sets:5,reps:'4–6',rest:150,label:'Strength: heavy compounds, full recovery between sets'},
- recomp:{sets:3,reps:'8–12',rest:75,label:'Recomposition: build muscle while leaning out'},
- general:{sets:3,reps:'10–12',rest:60,label:'General fitness: balanced strength + conditioning'},
- endurance:{sets:3,reps:'15–20',rest:40,label:'Endurance: higher reps, short rests, more cardio'},
- flexibility:{sets:2,reps:'30–60s',rest:30,label:'Mobility: slow, breathing-led, pain-free range'},
- health:{sets:3,reps:'10–12',rest:60,label:'Overall health: sustainable, joint-friendly training'}};
-const WEEKDAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const DAY_LAYOUT = {2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,4,5],6:[0,1,2,3,4,5],7:[0,1,2,3,4,5,6]};
-
-// Slot = [primaryMuscle, preferredPatterns[], label]
-const S = {
- fullA:[['quads',['squat']],['chest-mid',['horizontal-push']],['lats',['vertical-pull']],['hamstrings',['hinge']],['front-delts',['vertical-push']],['upper-abs',['core-flexion']],['calves',['calf-raise']],['biceps',['elbow-flexion']]],
- fullB:[['glutes',['hinge','lunge']],['chest-upper',['incline-push']],['mid-back',['horizontal-pull']],['quads',['lunge','knee-extension']],['side-delts',['lateral-raise']],['deep-core',['core-stability','core-anti-extension']],['triceps',['elbow-extension']],['hamstrings',['knee-flexion']]],
- push:[['chest-mid',['horizontal-push']],['chest-upper',['incline-push']],['front-delts',['vertical-push']],['side-delts',['lateral-raise']],['triceps',['elbow-extension']],['chest-mid',['chest-fly']],['triceps',['elbow-extension']],['side-delts',['lateral-raise']]],
- pull:[['lats',['vertical-pull']],['mid-back',['horizontal-pull']],['rear-delts',['rear-delt']],['biceps',['elbow-flexion']],['traps',['shrug','carry']],['lats',['horizontal-pull']],['biceps',['elbow-flexion']],['forearms',['carry']]],
- legs:[['quads',['squat']],['hamstrings',['hinge']],['glutes',['hinge','lunge']],['quads',['knee-extension','lunge']],['hamstrings',['knee-flexion']],['calves',['calf-raise']],['hip-abductors',['hip-abduction']],['calves',['calf-raise']]],
- upper:[['chest-mid',['horizontal-push']],['lats',['vertical-pull']],['side-delts',['lateral-raise']],['mid-back',['horizontal-pull']],['biceps',['elbow-flexion']],['triceps',['elbow-extension']],['chest-upper',['incline-push']],['rear-delts',['rear-delt']]],
- lower:[['quads',['squat']],['hamstrings',['hinge']],['glutes',['lunge','hinge']],['calves',['calf-raise']],['deep-core',['core-stability']],['hip-adductors',['hip-adduction']],['quads',['knee-extension']],['lower-abs',['core-flexion']]],
- chestTri:[['chest-mid',['horizontal-push']],['chest-upper',['incline-push']],['chest-lower',['decline-push','chest-fly']],['triceps',['elbow-extension']],['triceps',['elbow-extension']],['side-delts',['lateral-raise']]],
- backBi:[['lats',['vertical-pull']],['mid-back',['horizontal-pull']],['lats',['horizontal-pull']],['rear-delts',['rear-delt']],['biceps',['elbow-flexion']],['biceps',['elbow-flexion']]],
- legsCore:[['quads',['squat']],['hamstrings',['hinge']],['glutes',['lunge']],['calves',['calf-raise']],['upper-abs',['core-flexion']],['obliques',['core-lateral','core-rotation']]],
- shoulders:[['front-delts',['vertical-push']],['side-delts',['lateral-raise']],['rear-delts',['rear-delt']],['traps',['shrug']],['side-delts',['lateral-raise']],['forearms',['carry']]],
- core:[['upper-abs',['core-flexion']],['lower-abs',['core-flexion']],['obliques',['core-rotation','core-lateral']],['deep-core',['core-stability','core-anti-extension']],['lower-back',['core-stability','hinge']],['obliques',['core-lateral']]],
-};
-const SPLITS = {
- 2:[['Full Body A','fullA'],['Full Body B','fullB']],
- 3:[['Full Body A','fullA'],['Full Body B','fullB'],['Full Body C','fullA']],
- 4:[['Upper A','upper'],['Lower A','lower'],['Upper B','upper'],['Lower B','lower']],
- 5:[['Push','push'],['Pull','pull'],['Legs','legs'],['Upper','upper'],['Lower','lower']],
- 6:[['Push A','push'],['Pull A','pull'],['Legs A','legs'],['Push B','push'],['Pull B','pull'],['Legs B','legs']],
- 7:[['Push','push'],['Pull','pull'],['Legs','legs'],['Upper','upper'],['Lower','lower'],['Yoga & Mobility','yoga'],['Cardio + Core','cardioCore']],
-};
-const SPLIT_OVERRIDES = {
- fullbody:n=>Array.from({length:n},(_,i)=>['Full Body '+'ABCDEF'[i%3], i%2?'fullB':'fullA']),
- ppl:n=>Array.from({length:n},(_,i)=>[['Push','push'],['Pull','pull'],['Legs','legs']][i%3]),
- upperlower:n=>Array.from({length:n},(_,i)=>i%2?['Lower','lower']:['Upper','upper']),
- bro:()=>[['Chest + Triceps','chestTri'],['Back + Biceps','backBi'],['Legs + Core','legsCore'],['Shoulders','shoulders'],['Full Body','fullA'],['Core + Cardio','cardioCore']],
+// Daily Macros Calculator — Modular engine: Fat Loss / Maintenance / Muscle Gain
+// Each mode defines its own multipliers. Fiber & carbs logic is shared:
+// Fiber = (Calories/1000)*14 ; Carbs fill the calories left after protein & fat.
+const MODES = {
+  fatLoss: {
+    id: 'fatLoss',
+    label: 'Fat Loss',
+    subtitle: 'Fat Loss • Reduce belly fat',
+    stepsPerKg: 150,
+    caloriesPerKg: 24,
+    proteinPerGoalKg: 1.9,
+    fatPerKg: 0.7,
+    fiberPer1000Kcal: 14,
+    proteinNote: 'Preserves muscle in a deficit',
+    note: '<strong>No spot reduction:</strong> Fat can\'t be targeted from the belly alone. Belly fat drops through an overall calorie deficit, daily steps, high protein, sleep, and strength training 2–4× per week.',
+    recalcNote: '<strong>Recalculate every 2–4 weeks</strong> as your weight changes — your targets are based on current weight, so they should drop gradually with you.',
+  },
+  maintenance: {
+    id: 'maintenance',
+    label: 'Maintenance',
+    subtitle: 'Maintenance • Hold weight, keep muscle',
+    stepsPerKg: 125,
+    caloriesPerKg: 31,
+    proteinPerGoalKg: 1.6,
+    fatPerKg: 0.8,
+    fiberPer1000Kcal: 14,
+    proteinNote: 'Supports muscle & recovery',
+    note: '<strong>Maintenance is a range, not a point:</strong> Weigh yourself a few times a week and watch the 2-week average. If it drifts up or down by more than ~0.5 kg, adjust calories by 100–200 kcal and re-check. Keep strength training 2–4× per week to hold muscle.',
+    recalcNote: '<strong>Recheck every 4 weeks</strong> — or sooner if your activity, steps, or training volume changes, since maintenance calories move with how much you move.',
+  },
+  muscleGain: {
+    id: 'muscleGain',
+    label: 'Muscle Gain',
+    subtitle: 'Muscle Gain • Lean surplus',
+    stepsPerKg: 100,
+    caloriesPerKg: 34,
+    proteinPerGoalKg: 2.0,
+    fatPerKg: 0.9,
+    fiberPer1000Kcal: 14,
+    proteinNote: 'Building block for new muscle',
+    note: '<strong>Lean gain, not a free-for-all:</strong> A small surplus + progressive strength training 3–5× per week builds muscle; a huge surplus mostly adds fat. Aim to gain roughly 0.25–0.5% of body weight per week (beginners) and less as you advance. Prioritise sleep and spread protein across 3–5 meals.',
+    recalcNote: '<strong>Recalculate every 2–4 weeks</strong> as your weight rises — your targets are based on current weight, so they should climb gradually with you. If weight isn\'t moving after 2–3 weeks, add ~150 kcal.',
+  },
 };
 
-// ---------- State ----------
-const LS_KEY='apt_state_v3';
-let state = loadState();
-function defaultState(){return {profile:null,equipment:[],targets:[],limitations:[],plan:null,originalPlan:null,programs:[],history:[],favorites:[],custom:[],adjustments:[],macros:{mode:'fatLoss',cw:80,gw:68,height:175,age:32,sex:'male'},coach:[]};}
-function loadState(){try{return Object.assign(defaultState(),JSON.parse(localStorage.getItem(LS_KEY)||'{}'));}catch{return defaultState();}}
-function save(){localStorage.setItem(LS_KEY,JSON.stringify(state));}
-const allExercises=()=>[...(window.EXERCISE_DB||[]),...state.custom];
-const exById=id=>allExercises().find(e=>e.id===id);
-function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),3400);}
+const $ = (id) => document.getElementById(id);
+const els = {
+  name: $('name'), cw: $('cw'), gw: $('gw'), height: $('height'), age: $('age'),
+  cwError: $('cwError'), gwError: $('gwError'), heightError: $('heightError'), ageError: $('ageError'),
+  warnings: $('warnings'), outCalories: $('outCalories'), outSteps: $('outSteps'),
+  outProtein: $('outProtein'), outFat: $('outFat'), outCarbs: $('outCarbs'), outFiber: $('outFiber'),
+  kcalProtein: $('kcalProtein'), kcalFat: $('kcalFat'), kcalCarbs: $('kcalCarbs'),
+  pctProtein: $('pctProtein'), pctFat: $('pctFat'), pctCarbs: $('pctCarbs'),
+  reconcileLine: $('reconcileLine'), donut: $('donut'), donutTotal: $('donutTotal'),
+  progressLabel: $('progressLabel'), progressPct: $('progressPct'), progressBar: $('progressBar'),
+  healthyRangeText: $('healthyRangeText'), calorieNote: $('calorieNote'), stepsNote: $('stepsNote'),
+  proteinFormula: $('proteinFormula'), fatFormula: $('fatFormula'), proteinNote: $('proteinNote'),
+  modePill: $('modePill'), brandSubtitle: $('brandSubtitle'), modeNote: $('modeNote'), recalcNote: $('recalcNote'),
+  formulaList: $('formulaList'),
+  resultsTitle: $('resultsTitle'), testBadge: $('testBadge'), testLog: $('testLog'),
+  historyList: $('historyList'),
+};
 
-// ---------- Equipment compatibility ----------
-function equipOK(ex,equip=state.equipment){
-  return ex.equipment.every(eq=>eq==='bodyweight'||eq==='yoga-mat'||equip.includes(eq));
-}
-function equipLabel(ex){return ex.equipment.filter(e=>e!=='bodyweight').map(e=>(window.EQUIPMENT_CATALOG||[]).find(c=>c.id===e)?.label||e).join(' + ')||'Bodyweight';}
+let sex = 'male';
+let modeId = 'fatLoss';
+const mode = () => MODES[modeId];
 
-// ---------- Exercise picker (deterministic scoring) ----------
-function pickExercise(slot,profile,usedIds,seed=0){
-  const [muscle,patterns]=slot;
-  const avoid=(profile.avoid||'').toLowerCase().split(',').map(s=>s.trim()).filter(Boolean);
-  const preferred=(profile.preferred||'').toLowerCase().split(',').map(s=>s.trim()).filter(Boolean);
-  const diffRank={beginner:1,intermediate:2,advanced:3};
-  const maxDiff=diffRank[profile.experience]+ (profile.experience==='beginner'?0:1);
-  let cands=allExercises().filter(ex=>
-    ex.primary.includes(muscle) && equipOK(ex) &&
-    !avoid.some(a=>ex.name.toLowerCase().includes(a)) &&
-    !ex.contra.some(c=>state.limitations.includes(c)) &&
-    diffRank[ex.difficulty]<=maxDiff &&
-    !['cardio','yoga','mobility'].includes(ex.category));
-  if(!cands.length) cands=allExercises().filter(ex=>ex.primary.includes(muscle)&&equipOK(ex)&&!['cardio','yoga','mobility'].includes(ex.category)&&!ex.contra.some(c=>state.limitations.includes(c))&&!avoid.some(a=>ex.name.toLowerCase().includes(a)));
-  if(!cands.length){
-    const FALLBACK={'lats':'mid-back','mid-back':'lats','chest-upper':'chest-mid','chest-lower':'chest-mid','side-delts':'front-delts','rear-delts':'mid-back','hip-adductors':'glutes','hip-abductors':'glutes','forearms':'biceps','traps':'mid-back'};
-    if(FALLBACK[muscle])return pickExercise([FALLBACK[muscle],patterns],profile,usedIds,seed+3);
-    return null;
-  }
-  const score=ex=>{
-    let s=0;
-    if(patterns.includes(ex.pattern))s+=50;
-    if(state.targets.includes(muscle))s+=8;
-    if(preferred.some(p=>ex.name.toLowerCase().includes(p)))s+=40;
-    if(state.favorites.includes(ex.id))s+=15;
-    if(usedIds.has(ex.id))s-=60;
-    if(profile.environment==='gym'&&!ex.equipment.includes('bodyweight'))s+=12;
-    if(['home','bodyweight'].includes(profile.environment)&&ex.equipment.includes('bodyweight')&&!state.equipment.length)s+=6;
-    if(state.equipment.length&&!ex.equipment.includes('bodyweight'))s+=10;
-    if(ex.difficulty===profile.experience)s+=15;
-    s-=Math.max(0,diffRank[ex.difficulty]-diffRank[profile.experience])*30;
-    if(/squat|push-up|row|press|deadlift|lunge|pulldown|bridge/i.test(ex.name)&&!/wall/i.test(ex.name))s+=8;
-    // deterministic rotation so A/B days vary
-    s+= (([...ex.id].reduce((a,c)=>a+c.charCodeAt(0),0)+seed*17)%13);
-    return s;
-  };
-  return cands.sort((a,b)=>score(b)-score(a))[0];
-}
-function pickByCategory(cat,usedIds,seed=0){
-  let cands=allExercises().filter(ex=>ex.category===cat&&equipOK(ex)&&!ex.contra.some(c=>state.limitations.includes(c))&&!usedIds.has(ex.id));
-  if(!cands.length)cands=allExercises().filter(ex=>ex.category===cat&&!ex.contra.some(c=>state.limitations.includes(c))&&!usedIds.has(ex.id));
-  if(!cands.length)return null;
-  cands.sort((a,b)=>a.name.localeCompare(b.name));
-  return cands[seed%cands.length]||null;
-}
-function schemeFor(profile,ex){
-  const base={...GOAL_SCHEMES[profile.goal]};
-  if(profile.experience==='beginner')base.sets=Math.max(2,base.sets-1);
-  if(profile.intensity==='light'){base.sets=Math.max(2,base.sets-1);base.rest+=30;}
-  if(profile.intensity==='hard'&&profile.experience!=='beginner'){base.sets+=1;}
-  if(ex.category==='cardio')return{sets:1,reps:cardioPrescription(profile).duration,rest:0};
-  if(['yoga','mobility'].includes(ex.category))return{sets:1,reps:profile.experience==='beginner'?'30–45s / side':'45–60s / side',rest:15};
-  if(ex.category==='core')return{sets:3,reps:'10–15 or 30–45s',rest:45};
-  return base;
-}
-function cardioPrescription(profile){
-  const map={walking:['20–40 min','LISS, RPE 3–4, ~55–65% max HR'],incline:['20–30 min','3–3.5 mph, 8–12% incline, RPE 5–6'],running:['20–35 min','Conversational pace, RPE 6, ~70–80% max HR'],cycling:['25–45 min','Steady cadence, RPE 5–6'],elliptical:['20–35 min','RPE 5–6, low impact'],stairs:['15–25 min','RPE 6–7, tall posture, light rail touch'],rowing:['15–25 min','RPE 6, legs-hips-arms sequence'],hiit:['8–12 × 30s hard / 60–90s easy','RPE 8–9 on efforts — max 2×/week'],miss:['25–40 min','RPE 6–7, ~70–80% max HR'],none:['—','No added cardio selected']};
-  const [duration,intensity]=map[profile.cardio]||map.walking;
-  return{duration,intensity,frequency:profile.goal==='fatLoss'||profile.goal==='endurance'?'3–5×/week':'2–3×/week',progression:'Add 5 min/week or +0.5 mph/incline when RPE drops; keep hard cardio away from heavy leg days.'};
-}
-function exercisesPerSession(profile){return {25:4,38:5,52:6,68:7,82:8}[profile.duration]||6;}
+// ---------- Pure calculation (testable, no DOM) ----------
+function calcMacros({ cw, gw, sex: s }, m = MODES.fatLoss) {
+  const stepsRaw = cw * m.stepsPerKg;
+  let caloriesRaw = cw * m.caloriesPerKg;
+  const floor = s === 'female' ? 1200 : 1500;
+  let floorApplied = false;
+  if (caloriesRaw < floor) { caloriesRaw = floor; floorApplied = true; }
 
-// ---------- Plan generator ----------
-function generatePlan(profile){
-  let template;
-  if(profile.split!=='auto'&&SPLIT_OVERRIDES[profile.split]){
-    template=SPLIT_OVERRIDES[profile.split](profile.days).slice(0,profile.days);
-    while(template.length<profile.days)template.push(['Full Body','fullA']);
-  } else template=SPLITS[profile.days];
-  if(profile.environment==='yoga')template=Array.from({length:profile.days},(_,i)=>['Yoga & Mobility '+(i+1),'yoga']);
-  if(profile.environment==='cardio')template=Array.from({length:profile.days},(_,i)=>i%2?['Cardio + Core','cardioCore']:['Cardio Conditioning','cardio']);
-  if(profile.environment==='combination'&&profile.days>=4){
-    template=template.map((d,i)=>i===profile.days-1?['Yoga & Mobility','yoga']:i===profile.days-2?['Cardio + Core','cardioCore']:d);
+  const calories = Math.round(caloriesRaw / 10) * 10;
+  const steps = Math.round(stepsRaw / 100) * 100;
+  const protein = Math.round(gw * m.proteinPerGoalKg);
+  const fat = Math.round(cw * m.fatPerKg);
+  const fiber = Math.round(((calories / 1000) * m.fiberPer1000Kcal) * 10) / 10;
+  const carbs = Math.round((calories - protein * 4 - fat * 9) / 4);
+
+  const kcalProtein = protein * 4, kcalFat = fat * 9, kcalCarbs = carbs * 4;
+  const totalMacroKcal = kcalProtein + kcalFat + kcalCarbs;
+  return { steps, calories, protein, fat, fiber, carbs, kcalProtein, kcalFat, kcalCarbs, totalMacroKcal, floorApplied, floor };
+}
+
+function bmi(weightKg, heightCm) {
+  const m = heightCm / 100;
+  return weightKg / (m * m);
+}
+function healthyRange(heightCm) {
+  const m = heightCm / 100;
+  return { low: Math.round(18.5 * m * m * 10) / 10, high: Math.round(24.9 * m * m * 10) / 10 };
+}
+
+// ---------- Validation ----------
+function validate() {
+  let ok = true;
+  const cw = parseFloat(els.cw.value), gw = parseFloat(els.gw.value);
+  const h = parseFloat(els.height.value), age = parseFloat(els.age.value);
+  const setErr = (el, msg) => { el.textContent = msg || ''; if (msg) ok = false; };
+
+  setErr(els.cwError, (!cw || cw < 35 || cw > 250) ? 'Enter a weight between 35 and 250 kg.' : '');
+  setErr(els.gwError, (!gw || gw < 35 || gw > 250) ? 'Enter a goal weight between 35 and 250 kg.' : '');
+  setErr(els.heightError, (!h || h < 120 || h > 230) ? 'Enter a height between 120 and 230 cm.' : '');
+  setErr(els.ageError, (!age || age < 10 || age > 100) ? 'Enter an age between 10 and 100.' : '');
+  if (cw && gw && modeId === 'fatLoss' && gw > cw) { els.gwError.textContent = 'In Fat Loss mode, goal weight must be less than or equal to current weight.'; ok = false; }
+  if (cw && gw && modeId === 'muscleGain' && gw < cw) { els.gwError.textContent = 'In Muscle Gain mode, goal weight must be greater than or equal to current weight.'; ok = false; }
+  return ok;
+}
+
+// ---------- Donut chart (SVG) ----------
+function drawDonut(p, f, c) {
+  const total = Math.max(p + f + c, 1);
+  const parts = [
+    { v: p, color: '#7c3aed' }, { v: f, color: '#f59e0b' }, { v: c, color: '#0ea5e9' }
+  ];
+  const R = 72, C = 2 * Math.PI * R, cx = 90, cy = 90;
+  let offset = 0, svg = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#e5e7eb" stroke-width="20"/>`;
+  for (const part of parts) {
+    const len = (part.v / total) * C;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${part.color}" stroke-width="20"
+      stroke-dasharray="${Math.max(len - 2, 0)} ${C}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})" stroke-linecap="butt"/>`;
+    offset += len;
   }
-  if(profile.core==='dedicated'&&profile.days>=3&&!['yoga','cardio'].includes(profile.environment)){
-    template[template.length-1]=['Dedicated Core + Cardio','cardioCore'];
+  els.donut.innerHTML = svg;
+}
+
+// ---------- Mode UI sync ----------
+function syncModeUI() {
+  const m = mode();
+  document.querySelectorAll('.mode-seg').forEach(b => b.classList.toggle('active', b.dataset.mode === modeId));
+  els.modePill.textContent = 'Mode: ' + m.label;
+  els.brandSubtitle.textContent = m.subtitle;
+  document.title = 'Daily Macros Calculator — ' + m.label;
+  els.modeNote.innerHTML = m.note;
+  els.recalcNote.innerHTML = m.recalcNote;
+  els.proteinNote.textContent = m.proteinNote;
+  els.formulaList.innerHTML = `
+    <li><b>Steps</b> = CW × ${m.stepsPerKg}</li>
+    <li><b>Calories</b> = CW × ${m.caloriesPerKg} (with safety floor: 1,200 kcal women / 1,500 kcal men)</li>
+    <li><b>Protein</b> = GW × ${m.proteinPerGoalKg} — based on goal weight</li>
+    <li><b>Fat</b> = CW × ${m.fatPerKg}</li>
+    <li><b>Fiber</b> = (Calories ÷ 1000) × 14</li>
+    <li><b>Carbs</b> = (Calories − Protein×4 − Fat×9) ÷ 4 — fills the remainder so macros = calories</li>`;
+}
+
+function setMode(id, { adjustGoal = true } = {}) {
+  if (!MODES[id]) return;
+  modeId = id;
+  const cw = parseFloat(els.cw.value), gw = parseFloat(els.gw.value);
+  if (adjustGoal && cw && gw) {
+    // Keep the goal valid for the new mode so switching never lands on an error.
+    if (id === 'maintenance') els.gw.value = cw;
+    else if (id === 'muscleGain' && gw <= cw) els.gw.value = Math.min(cw + 5, 250);
+    else if (id === 'fatLoss' && gw > cw) els.gw.value = Math.max(cw - 5, 35);
   }
-  const layout=DAY_LAYOUT[profile.days];
-  const usedWeek=new Set();
-  const days=template.map(([name,kind],di)=>{
-    const usedDay=new Set(); const items=[];
-    const addEx=(ex)=>{if(!ex||usedDay.has(ex.id))return;usedDay.add(ex.id);usedWeek.add(ex.id);
-      const sc=schemeFor(profile,ex);
-      items.push({uid:uid(),exId:ex.id,sets:sc.sets,reps:sc.reps,rest:sc.rest,intensity:profile.intensity});};
-    if(kind==='yoga'){
-      for(let i=0;i<exercisesPerSession(profile)+1;i++)addEx(pickByCategory(i%3===2?'mobility':'yoga',usedDay,di*3+i));
-    } else if(kind==='cardio'||kind==='cardioCore'){
-      const cardioEx=pickCardio(profile,usedDay,di); addEx(cardioEx);
-      if(kind==='cardioCore')S.core.slice(0,4).forEach((slot,i)=>addEx(pickExercise(slot,profile,usedDay,di+i)));
-      else {addEx(pickExercise(['deep-core',['core-stability']],profile,usedDay,di));addEx(pickExercise(['glutes',['hinge']],profile,usedDay,di+2));}
-    } else {
-      const slots=[...S[kind]];
-      if(profile.environment==='functional')slots.splice(4,0,['forearms',['carry']],['deep-core',['core-stability']]);
-      const count=exercisesPerSession(profile);
-      // rotate slot order slightly on repeat days for variation, keep compounds first
-      slots.slice(0,count).forEach((slot,i)=>addEx(pickExercise(slot,profile,usedDay,di*5+i)));
-      if(['integrated','both'].includes(profile.core)&&di%2===0&&items.length<count+1){
-        addEx(pickExercise(S.core[di%S.core.length],profile,usedDay,di+9));
-      }
-      if(profile.cardio!=='none'&&['fatLoss','endurance'].includes(profile.goal)&&di%2===1){
-        const c=pickCardio(profile,usedDay,di); if(c)addEx(c);
-      }
-    }
-    return{id:uid(),name,kind,weekday:layout[di],exercises:items,note:dayNote(profile,kind)};
+  syncModeUI();
+}
+
+// ---------- Render ----------
+function render() {
+  const valid = validate();
+  const cw = parseFloat(els.cw.value) || 0, gw = parseFloat(els.gw.value) || 0;
+  const h = parseFloat(els.height.value) || 0, age = parseFloat(els.age.value) || 0;
+  const name = els.name.value.trim();
+  const m = mode();
+  els.resultsTitle.textContent = name ? `${name}'s daily targets` : 'Your daily targets';
+  if (!valid || !cw || !gw) return;
+
+  const r = calcMacros({ cw, gw, sex }, m);
+  els.outCalories.textContent = r.calories.toLocaleString();
+  els.outSteps.textContent = r.steps.toLocaleString();
+  els.outProtein.textContent = r.protein;
+  els.outFat.textContent = r.fat;
+  els.outCarbs.textContent = r.carbs;
+  els.outFiber.textContent = r.fiber.toFixed(1);
+  els.kcalProtein.textContent = r.kcalProtein.toLocaleString();
+  els.kcalFat.textContent = r.kcalFat.toLocaleString();
+  els.kcalCarbs.textContent = r.kcalCarbs.toLocaleString();
+  els.donutTotal.textContent = r.calories.toLocaleString();
+  els.calorieNote.textContent = r.floorApplied ? `Raised to safety floor (${r.floor.toLocaleString()} kcal)` : `CW × ${m.caloriesPerKg}`;
+  els.stepsNote.textContent = `CW × ${m.stepsPerKg} • walk daily`;
+  els.proteinFormula.textContent = `GW × ${m.proteinPerGoalKg}`;
+  els.fatFormula.textContent = `CW × ${m.fatPerKg}`;
+
+  const pct = (k) => Math.round((k / r.calories) * 100);
+  els.pctProtein.textContent = pct(r.kcalProtein) + '%';
+  els.pctFat.textContent = pct(r.kcalFat) + '%';
+  els.pctCarbs.textContent = pct(r.kcalCarbs) + '%';
+  drawDonut(r.kcalProtein, r.kcalFat, r.kcalCarbs);
+
+  const diff = r.totalMacroKcal - r.calories;
+  els.reconcileLine.textContent = diff === 0
+    ? `✓ Check: ${r.protein}×4 + ${r.fat}×9 + ${r.carbs}×4 = ${r.totalMacroKcal.toLocaleString()} kcal — matches your calorie target.`
+    : `✓ Check: ${r.protein}×4 + ${r.fat}×9 + ${r.carbs}×4 = ${r.totalMacroKcal.toLocaleString()} kcal (within ${Math.abs(diff)} kcal of ${r.calories.toLocaleString()} due to rounding).`;
+
+  // Progress (wording depends on mode)
+  const delta = Math.round((gw - cw) * 10) / 10; // + gain, - lose
+  if (modeId === 'fatLoss') {
+    els.progressLabel.textContent = delta < 0 ? `${Math.abs(delta)} kg to lose` : 'At goal weight';
+  } else if (modeId === 'muscleGain') {
+    els.progressLabel.textContent = delta > 0 ? `${delta} kg to gain` : 'At goal weight';
+  } else {
+    els.progressLabel.textContent = delta === 0 ? `Maintaining at ${cw} kg` : `${Math.abs(delta)} kg ${delta > 0 ? 'above' : 'below'} current weight`;
+  }
+  els.progressPct.textContent = cw ? `${Math.round((Math.abs(delta) / cw) * 100)}% of current weight` : '';
+  els.progressBar.style.width = Math.min(Math.max((Math.abs(delta) / cw) * 100, modeId === 'maintenance' && delta === 0 ? 100 : 0), 100) + '%';
+
+  // Warnings
+  const warns = [];
+  if (h) {
+    const range = healthyRange(h);
+    els.healthyRangeText.textContent = `Healthy weight range at ${h} cm (BMI 18.5–24.9): ${range.low}–${range.high} kg. Your goal BMI is ${bmi(gw, h).toFixed(1)}.`;
+    if (bmi(gw, h) < 18.5) warns.push(`<div class="alert warn">⚠️ <b>Goal weight is below a healthy BMI (18.5).</b> At ${h} cm, a healthy goal is ${range.low}–${range.high} kg. Consider raising your goal to at least ${range.low} kg and check with a clinician.</div>`);
+    if (modeId === 'muscleGain' && bmi(gw, h) >= 30) warns.push(`<div class="alert warn">⚠️ <b>Goal BMI is ${bmi(gw, h).toFixed(1)} (30+).</b> Gaining further at this point usually adds more fat than muscle. Consider a smaller goal, a maintenance phase, or checking with a clinician first.</div>`);
+    else if (modeId === 'muscleGain' && bmi(gw, h) >= 25) warns.push(`<div class="alert info">ℹ️ Goal BMI is ${bmi(gw, h).toFixed(1)} (above 24.9). That's common for muscular builds — just keep the surplus small and watch your waist measurement, not only the scale.</div>`);
+  }
+  if (modeId === 'maintenance' && Math.abs(delta) > 2) warns.push(`<div class="alert info">ℹ️ <b>Maintenance usually means GW = CW.</b> Your goal is ${Math.abs(delta)} kg ${delta > 0 ? 'above' : 'below'} your current weight — set GW to ${cw} kg to maintain, or switch to ${delta > 0 ? 'Muscle Gain' : 'Fat Loss'} mode.</div>`);
+  if (r.floorApplied) warns.push(`<div class="alert warn">⚠️ <b>Calories raised to the safety floor (${r.floor.toLocaleString()} kcal).</b> CW × ${m.caloriesPerKg} gave a value below the minimum for ${sex === 'female' ? 'women (1,200)' : 'men (1,500)'}. Eating below this risks muscle loss, nutrient gaps, and hormonal issues — so we raised it.</div>`);
+  if (age && age < 18) warns.push(`<div class="alert warn">⚠️ <b>Under 18:</b> Please don't follow a calorie ${modeId === 'fatLoss' ? 'deficit' : 'target'} without guidance from a doctor or registered dietitian.</div>`);
+  els.warnings.innerHTML = warns.join('');
+
+  saveInputs();
+}
+
+// ---------- localStorage: last inputs + history ----------
+const LS_INPUTS = 'dmc_last_inputs_v1', LS_HISTORY = 'dmc_history_v1', LS_THEME = 'dmc_theme';
+function saveInputs() {
+  localStorage.setItem(LS_INPUTS, JSON.stringify({ name: els.name.value, cw: els.cw.value, gw: els.gw.value, height: els.height.value, age: els.age.value, sex, modeId }));
+}
+function loadInputs() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LS_INPUTS) || 'null');
+    if (!d) return;
+    if (d.name) els.name.value = d.name;
+    if (d.cw) els.cw.value = d.cw; if (d.gw) els.gw.value = d.gw;
+    if (d.height) els.height.value = d.height; if (d.age) els.age.value = d.age;
+    if (d.sex) setSex(d.sex);
+    if (d.modeId && MODES[d.modeId]) modeId = d.modeId;
+  } catch {}
+}
+function getHistory() { try { return JSON.parse(localStorage.getItem(LS_HISTORY) || '[]'); } catch { return []; } }
+function renderHistory() {
+  const list = getHistory();
+  if (!list.length) { els.historyList.innerHTML = '<p class="muted">No saved entries yet. Hit “Save to History” to track progress over time.</p>'; return; }
+  els.historyList.innerHTML = list.slice().reverse().map(e => `
+    <div class="history-item"><span><b>${e.date}</b> ${e.name ? '• ' + e.name : ''} • ${e.modeLabel || 'Fat Loss'}<br>CW ${e.cw} kg → GW ${e.gw} kg</span>
+    <span>${e.calories} kcal • P ${e.protein}g • F ${e.fat}g • C ${e.carbs}g • Fiber ${e.fiber}g • ${e.steps.toLocaleString()} steps</span></div>`).join('');
+}
+
+// ---------- Automated reference tests (all 3 modes) ----------
+function runReferenceTests() {
+  const cases = [
+    { label: 'Fat Loss CW80/GW68', m: MODES.fatLoss, cw: 80, gw: 68, expected: { steps: 12000, calories: 1920, protein: 129, fat: 56, fiber: 26.9, carbs: 225 } },
+    { label: 'Maintenance CW80/GW80', m: MODES.maintenance, cw: 80, gw: 80, expected: { steps: 10000, calories: 2480, protein: 128, fat: 64, fiber: 34.7, carbs: 348 } },
+    { label: 'Muscle Gain CW80/GW85', m: MODES.muscleGain, cw: 80, gw: 85, expected: { steps: 8000, calories: 2720, protein: 170, fat: 72, fiber: 38.1, carbs: 348 } },
+  ];
+  const results = cases.map(c => {
+    const r = calcMacros({ cw: c.cw, gw: c.gw, sex: 'male' }, c.m);
+    const checks = Object.entries(c.expected).map(([k, v]) => ({ k, pass: r[k] === v, got: r[k], want: v }));
+    return { label: c.label, checks, pass: checks.every(x => x.pass) };
   });
-  return{id:uid(),name:`${goalLabel(profile.goal)} · ${profile.days} days · ${envLabel(profile.environment)}`,created:new Date().toISOString(),profileSnapshot:{...profile},days};
-}
-function pickCardio(profile,used,seed){
-  const want={walking:'walk',incline:'incline',running:'run',cycling:'bike',elliptical:'elliptical',stairs:'stair',rowing:'row',hiit:'hiit',miss:'bike'}[profile.cardio]||'walk';
-  let cands=allExercises().filter(e=>e.category==='cardio'&&equipOK(e)&&!e.contra.some(c=>state.limitations.includes(c)));
-  cands.sort((a,b)=>((b.name.toLowerCase().includes(want)?1:0)-(a.name.toLowerCase().includes(want)?1:0))||((used.has(a.id)?1:0)-(used.has(b.id)?1:0)));
-  return cands[0]||pickByCategory('cardio',used,seed);
-}
-function dayNote(profile,kind){
-  if(kind==='yoga')return 'Breathing-led. Pain-free range only; use modifications freely.';
-  if(kind.startsWith('cardio')){const c=cardioPrescription(profile);return `Cardio: ${c.duration}, ${c.intensity}. ${c.frequency}. ${c.progression}`;}
-  return GOAL_SCHEMES[profile.goal].label+'. Warm up 5 min; leave 1–3 reps in reserve unless testing.';
-}
-const goalLabel=g=>({fatLoss:'Fat Loss',muscleGain:'Muscle Gain',strength:'Strength',recomp:'Recomposition',general:'General Fitness',endurance:'Endurance',flexibility:'Flexibility',health:'Overall Health'}[g]||g);
-const envLabel=e=>({home:'Home',gym:'Gym',cardio:'Cardio',yoga:'Yoga',bodyweight:'Bodyweight',functional:'Functional',combination:'Combination'}[e]||e);
-
-// ---------- Coverage / validation engine ----------
-function coverage(plan=state.plan){
-  const map={}; Object.keys(MUSCLES).forEach(m=>map[m]={muscle:m,direct:0,indirect:0,freq:new Set(),exercises:[]});
-  if(!plan){Object.values(map).forEach(v=>{v.total=0;v.frequency=0;});return map;}
-  plan.days.forEach(day=>day.exercises.forEach(item=>{
-    const ex=exById(item.exId); if(!ex)return;
-    ex.primary.forEach(m=>{if(map[m]){map[m].direct+=item.sets;map[m].freq.add(day.id);map[m].exercises.push({day:day.name,ex,sets:item.sets,kind:'direct'});}});
-    ex.secondary.forEach(m=>{if(map[m]){map[m].indirect+=item.sets*0.5;map[m].exercises.push({day:day.name,ex,sets:item.sets,kind:'indirect'});}});
-  }));
-  Object.values(map).forEach(v=>{v.total=v.direct+v.indirect;v.frequency=v.freq.size;});
-  return map;
-}
-function validatePlan(plan=state.plan){
-  const warnings=[]; if(!plan)return warnings;
-  const cov=coverage(plan);
-  const pushSets=['chest-mid','front-delts','triceps'].reduce((a,m)=>a+cov[m].direct,0);
-  const pullSets=['lats','mid-back','biceps'].reduce((a,m)=>a+cov[m].direct,0);
-  if(pushSets&&pullSets&&(pushSets/pullSets>1.5||pullSets/pushSets>1.5))warnings.push(`Push/pull imbalance: ${pushSets} push vs ${pullSets} pull direct sets. Aim closer to 1:1.`);
-  Object.values(cov).forEach(v=>{
-    if(v.total>24)warnings.push(`${MUSCLES[v.muscle]} volume is very high (${v.total} sets/week) — recovery may suffer.`);
-  });
-  const seen={}; plan.days.forEach(d=>d.exercises.forEach(i=>{seen[i.exId]=(seen[i.exId]||0)+1;}));
-  Object.entries(seen).filter(([,n])=>n>3).forEach(([id,n])=>warnings.push(`${exById(id)?.name} appears ${n}× this week — consider variety.`));
-  const incompat=plan.days.flatMap(d=>d.exercises).filter(i=>{const e=exById(i.exId);return e&&!equipOK(e);});
-  if(incompat.length)warnings.push(`${incompat.length} exercise(s) need equipment you haven't selected. Use “Check equipment compatibility”.`);
-  return warnings;
-}
-function alternativesFor(item){
-  const cur=exById(item.exId); if(!cur)return[];
-  return allExercises().filter(ex=>ex.id!==cur.id&&ex.category===cur.category&&
-    (ex.primary.some(m=>cur.primary.includes(m)))&&equipOK(ex)&&
-    !ex.contra.some(c=>state.limitations.includes(c)))
-   .sort((a,b)=>{
-     const score=e=>(e.pattern===cur.pattern?50:0)+(e.primary.filter(m=>cur.primary.includes(m)).length*20)+(e.difficulty===cur.difficulty?10:0)+(state.favorites.includes(e.id)?8:0);
-     return score(b)-score(a);}).slice(0,10);
+  const allPass = results.every(r => r.pass);
+  console.log(`[Daily Macros] Reference tests ${allPass ? 'PASS ✅' : 'FAIL ❌'}`, results);
+  els.testBadge.textContent = allPass ? '✓ Reference tests PASS (3 modes)' : '✗ Reference test FAIL';
+  els.testBadge.style.background = allPass ? '#dcfce7' : '#fee2e2';
+  els.testLog.textContent = results.map(r =>
+    `${r.label}: ` + r.checks.map(c => `${c.k} ${c.got}${c.pass ? ' ✓' : ' ✗ expected ' + c.want}`).join(' • ') + (r.pass ? ' — PASS' : ' — FAIL')
+  ).join('\n');
+  return allPass;
 }
 
-// ---------- Visual trainer (pattern-accurate schematic: BEGIN -> END) ----------
-const POSES={
- push:{b:'M30 78 L58 78 L74 58 L96 58',e:'M30 78 L58 78 L84 78 L106 78',label:'Press away, elbows ~45–75°'},
- pull:{b:'M30 78 L58 78 L88 78 L108 62',e:'M30 78 L58 78 L76 60 L58 48',label:'Pull elbows back/down, squeeze shoulder blades'},
- squat:{b:'M58 30 L58 58 L58 86 L58 108',e:'M48 44 L66 62 L52 84 L58 108',label:'Hips down/back, knees track over toes'},
- hinge:{b:'M58 28 L58 58 L58 86 L58 108',e:'M40 46 L64 62 L60 86 L58 108',label:'Hinge at hips, flat back, soft knees'},
- vertical:{b:'M58 52 L58 78 L58 108 M58 58 L40 44 M58 58 L76 44',e:'M58 52 L58 78 L58 108 M58 58 L44 26 M58 58 L72 26',label:'Press/pull overhead, ribs down'},
- arm:{b:'M58 34 L58 66 L58 108 M58 48 L76 72',e:'M58 34 L58 66 L58 108 M58 48 L72 40',label:'Elbow pinned, full controlled range'},
- core:{b:'M18 92 L62 92 L104 92',e:'M18 92 L58 72 L96 92',label:'Brace trunk, breathe behind the brace'},
- cardio:{b:'M44 40 L58 66 L42 92 M58 66 L78 86',e:'M44 40 L58 66 L76 88 M58 66 L40 90',label:'Tall posture, rhythmic breathing'},
- yoga:{b:'M58 30 L58 66 L38 108 M58 66 L80 108 M58 44 L34 58',e:'M58 30 L58 66 L30 104 M58 66 L88 104 M58 44 L88 34',label:'Align, breathe slowly, pain-free range'},
- carry:{b:'M58 30 L58 66 L44 108 M58 66 L74 108 M58 46 L40 74 M58 46 L78 74',e:'M58 30 L58 66 L74 104 M58 66 L46 108 M58 46 L40 74 M58 46 L78 74',label:'Walk tall, grip hard, no leaning'},
-};
-function poseFamily(ex){
-  if(ex.category==='cardio')return'cardio'; if(['yoga','mobility'].includes(ex.category))return'yoga';
-  if(ex.category==='core')return'core';
-  if(ex.pattern.includes('push')&&ex.pattern!=='vertical-push')return'push';
-  if(ex.pattern==='vertical-push'||ex.pattern==='vertical-pull')return'vertical';
-  if(ex.pattern.includes('pull')||ex.pattern==='rear-delt')return'pull';
-  if(['squat','lunge','knee-extension'].includes(ex.pattern))return'squat';
-  if(['hinge','knee-flexion'].includes(ex.pattern))return'hinge';
-  if(ex.pattern==='carry')return'carry';
-  return'arm';
+// ---------- Events ----------
+function setSex(s) {
+  sex = s;
+  document.querySelectorAll('#sexGroup .seg').forEach(b => b.classList.toggle('active', b.dataset.sex === s));
 }
-function visualHTML(ex){
-  const p=POSES[poseFamily(ex)];
-  const fig=(d,title)=>`<figure><svg width="130" height="122" viewBox="0 0 130 122" role="img" aria-label="${esc(ex.name)} ${title}">
-    <circle cx="${d.startsWith('M18')?24:58}" cy="${d.startsWith('M18')?84:20}" r="9" fill="none" stroke="var(--teal)" stroke-width="4"/>
-    <path d="${d}" fill="none" stroke="var(--text)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="8" y1="112" x2="122" y2="112" stroke="var(--line)" stroke-width="3"/></svg><figcaption>${title}</figcaption></figure>`;
-  return `<div class="visual">${fig(p.b,'BEGIN POSITION')}<div class="arrow">→</div>${fig(p.e,'END POSITION')}</div>
-  <p class="muted" style="text-align:center"><b>Movement:</b> ${esc(ex.movement)}<br><em>${esc(p.label)}</em></p>`;
-}
-function exerciseDetailHTML(ex){
-  return `<h2>${esc(ex.name)} ${state.favorites.includes(ex.id)?'★':''}</h2>
-  <p>${ex.primary.map(m=>`<span class="tag">${MUSCLES[m]||m}</span>`).join('')}<span class="tag equip">${esc(equipLabel(ex))}</span><span class="tag">${esc(ex.difficulty)}</span></p>
-  ${visualHTML(ex)}
-  <p><b>Start:</b> ${esc(ex.begin)}</p><p><b>Finish:</b> ${esc(ex.end)}</p>
-  <p><b>Breathing:</b> ${esc(ex.breathing)}</p>
-  <p><b>Coaching cues:</b> ${ex.cues.map(esc).join(' · ')}</p>
-  <p><b>Common mistakes:</b> ${ex.mistakes.map(esc).join('; ')}</p>
-  <p><b>Safety:</b> ${esc(ex.safety)}${ex.contra.length?` Take care with: ${ex.contra.join(', ')} limitations.`:''}</p>
-  <p class="muted">Secondary: ${ex.secondary.map(m=>MUSCLES[m]||m).join(', ')||'—'} · Pattern: ${esc(ex.pattern)}</p>
-  <div class="actions"><button class="btn" onclick="toggleFav('${ex.id}');openExercise('${ex.id}')">${state.favorites.includes(ex.id)?'★ Favourited':'☆ Add to favourites'}</button></div>`;
-}
-function openModal(html){$('modalContent').innerHTML=html;$('modal').classList.remove('hidden');}
-function closeModal(){$('modal').classList.add('hidden');}
-window.openExercise=id=>{const ex=exById(id);if(ex)openModal(exerciseDetailHTML(ex));};
-window.toggleFav=id=>{state.favorites=state.favorites.includes(id)?state.favorites.filter(f=>f!==id):[...state.favorites,id];save();renderLibrary();renderPlan();};
+document.querySelectorAll('#sexGroup .seg').forEach(b => b.addEventListener('click', () => { setSex(b.dataset.sex); render(); }));
+document.querySelectorAll('.mode-seg').forEach(b => b.addEventListener('click', () => { setMode(b.dataset.mode); render(); }));
+[els.name, els.cw, els.gw, els.height, els.age].forEach(el => el.addEventListener('input', render));
+$('saveBtn').addEventListener('click', () => {
+  if (!validate()) return;
+  const cw = parseFloat(els.cw.value), gw = parseFloat(els.gw.value);
+  const r = calcMacros({ cw, gw, sex }, mode());
+  const hist = getHistory();
+  hist.push({ date: new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }), name: els.name.value.trim(), modeId, modeLabel: mode().label, cw, gw, ...r });
+  localStorage.setItem(LS_HISTORY, JSON.stringify(hist.slice(-50)));
+  renderHistory();
+});
+$('clearHistory').addEventListener('click', () => { localStorage.removeItem(LS_HISTORY); renderHistory(); });
+$('resetBtn').addEventListener('click', () => {
+  els.name.value = ''; els.cw.value = 80; els.height.value = 175; els.age.value = 32; setSex('male');
+  els.gw.value = modeId === 'maintenance' ? 80 : modeId === 'muscleGain' ? 85 : 68;
+  render();
+});
 
-// ---------- Setup form ----------
-function readProfile(){
-  return{name:$('pName').value.trim(),age:+$('pAge').value,sex:$('pSex').value,height:+$('pHeight').value,
-   weight:+$('pWeight').value,goalWeight:+$('pGoalWeight').value,goal:$('pGoal').value,experience:$('pExperience').value,
-   environment:$('pEnvironment').value,days:+$('pDays').value,duration:+$('pDuration').value,split:$('pSplit').value,
-   core:$('pCore').value,cardio:$('pCardio').value,intensity:$('pIntensity').value,
-   avoid:$('pAvoid').value,preferred:$('pPreferred').value,medical:$('pMedical').checked};
-}
-function fillProfile(p){
-  if(!p)return;
-  $('pName').value=p.name||'';$('pAge').value=p.age;$('pSex').value=p.sex;$('pHeight').value=p.height;
-  $('pWeight').value=p.weight;$('pGoalWeight').value=p.goalWeight;$('pGoal').value=p.goal;$('pExperience').value=p.experience;
-  $('pEnvironment').value=p.environment;$('pDays').value=p.days;$('pDuration').value=p.duration;$('pSplit').value=p.split;
-  $('pCore').value=p.core;$('pCardio').value=p.cardio;$('pIntensity').value=p.intensity;
-  $('pAvoid').value=p.avoid||'';$('pPreferred').value=p.preferred||'';$('pMedical').checked=!!p.medical;
-}
-function setupWarnings(p){
-  const w=[];
-  if(p.age<18)w.push('Under 18: train with qualified supervision and medical/guardian guidance; avoid maximal loads.');
-  if(p.medical)w.push('You flagged pregnancy / under-18 / a medical condition: get clinician clearance, keep intensity moderate, and stop with pain, dizziness, or unusual breathlessness.');
-  if(p.days>=6&&p.experience==='beginner')w.push('6–7 days is a lot for a beginner. The plan includes lighter/recovery work, but 3–4 quality days usually beat 6 tired ones — consider reducing frequency.');
-  if(p.goal==='fatLoss')w.push('Belly fat and love handles cannot be spot-reduced. This plan + your macro deficit + daily steps drives overall fat loss.');
-  if(!state.equipment.length)w.push('No equipment selected: generating a bodyweight plan. Select equipment above any time to unlock machine/dumbbell options.');
-  if(state.limitations.length)w.push(`Working around: ${state.limitations.join(', ')}. Exercises that commonly aggravate these are filtered out — still stop anything that causes sharp pain.`);
-  $('setupWarnings').innerHTML=w.map(x=>`<div class="alert warn">⚠️ ${esc(x)}</div>`).join('');
-}
-function chipGroup(el,items,selected,onToggle){
-  el.innerHTML=items.map(([id,label])=>`<button type="button" class="chip ${selected.includes(id)?'on':''}" data-id="${id}">${esc(label)}</button>`).join('');
-  el.querySelectorAll('.chip').forEach(c=>c.onclick=()=>onToggle(c.dataset.id));
-}
-function renderChips(){
-  const cat=window.EQUIPMENT_CATALOG||[];
-  const gym=cat.filter(e=>['gym','both'].includes(e.group)&&e.id!=='bodyweight').map(e=>[e.id,e.label]);
-  const home=cat.filter(e=>['home','both'].includes(e.group)).map(e=>[e.id,e.label]);
-  const toggleEquip=id=>{state.equipment=state.equipment.includes(id)?state.equipment.filter(e=>e!==id):[...state.equipment,id];save();renderChips();renderLibrary();};
-  chipGroup($('gymEquip'),gym,state.equipment,toggleEquip);
-  chipGroup($('homeEquip'),home,state.equipment,toggleEquip);
-  chipGroup($('limitationChips'),LIMITATIONS,state.limitations,id=>{
-    state.limitations=state.limitations.includes(id)?state.limitations.filter(e=>e!==id):[...state.limitations,id];save();renderChips();});
-  chipGroup($('targetChips'),Object.entries(MUSCLES),state.targets,id=>{
-    state.targets=state.targets.includes(id)?state.targets.filter(e=>e!==id):[...state.targets,id];save();renderChips();});
-  $('equipSummary').textContent=state.equipment.length?`Selected (${state.equipment.length}): ${state.equipment.map(id=>cat.find(c=>c.id===id)?.label||id).join(', ')}`:'Nothing selected — bodyweight plan. That is completely fine.';
-}
+// Theme
+const themeToggle = $('themeToggle');
+function applyTheme(t) { document.documentElement.dataset.theme = t; themeToggle.textContent = t === 'dark' ? '☀️' : '🌙'; localStorage.setItem(LS_THEME, t); }
+themeToggle.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+applyTheme(localStorage.getItem(LS_THEME) || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 
-// ---------- Plan rendering ----------
-function estMinutes(day){return Math.round(day.exercises.reduce((a,i)=>a+i.sets*(0.7+i.rest/60),5));}
-function completedDayIdsThisWeek(){
-  const now=new Date();const monday=new Date(now);monday.setDate(now.getDate()-((now.getDay()+6)%7));monday.setHours(0,0,0,0);
-  return new Set(state.history.filter(h=>new Date(h.date)>=monday).map(h=>h.dayName));
-}
-function renderPlan(){
-  const plan=state.plan;
-  $('planPill').textContent=plan?plan.name:'No plan yet — generate above';
-  const done=completedDayIdsThisWeek();
-  $('weekCalendar').innerHTML=WEEKDAYS.map((d,i)=>{
-    const day=plan?.days.find(x=>x.weekday===i);
-    return `<div class="daycell ${day?'train':''} ${day&&done.has(day.name)?'done':''}"><b>${d}</b>${day?esc(day.name)+`<br>${day.exercises.length} exercises<br>~${estMinutes(day)} min`:'Rest / walk'}</div>`;
-  }).join('');
-  if(!plan){$('planSummary').innerHTML='';$('dayCards').innerHTML='<div class="card"><p class="muted">Your personalised week will appear here. Fill the assessment (30 seconds), optionally pick equipment, and hit Generate.</p></div>';$('planWarnings').innerHTML='';return;}
-  const totalSets=plan.days.reduce((a,d)=>a+d.exercises.reduce((x,i)=>x+i.sets,0),0);
-  const cardioDays=plan.days.filter(d=>d.exercises.some(i=>exById(i.exId)?.category==='cardio')).length;
-  const coreSets=Object.values(coverage()).filter(v=>['upper-abs','lower-abs','obliques','deep-core'].includes(v.muscle)).reduce((a,v)=>a+v.direct,0);
-  $('planSummary').innerHTML=[
-    ['Training days',plan.days.length+'/week'],['Weekly sets',totalSets],['Avg session','~'+Math.round(plan.days.reduce((a,d)=>a+estMinutes(d),0)/plan.days.length)+' min'],
-    ['Cardio sessions',cardioDays],['Core direct sets',coreSets],['Completion this week',Math.round(done.size/Math.max(plan.days.length,1)*100)+'%']
-  ].map(([k,v])=>`<div class="stat"><span>${k}</span><strong>${v}</strong></div>`).join('');
-  $('planWarnings').innerHTML=validatePlan().map(w=>`<div class="alert warn">⚠️ ${esc(w)}</div>`).join('');
-  $('dayCards').innerHTML=plan.days.map((day,di)=>`
-   <div class="day-card" style="margin-bottom:16px">
-    <div class="day-head"><div><h3>${WEEKDAYS[day.weekday]} · ${esc(day.name)}</h3><div class="muted">${esc(day.note)} · ~${estMinutes(day)} min</div></div>
-    <div class="actions" style="margin:0"><button class="btn small" onclick="startWorkout(${di})">▶ Start workout</button>
-    <button class="btn small" onclick="missedWorkout(${di})">Missed it?</button></div></div>
-    ${day.exercises.map((item,ei)=>{const ex=exById(item.exId);if(!ex)return'';return `
-    <div class="ex-row" draggable="true" data-day="${di}" data-idx="${ei}">
-      <div class="drag" title="Drag to reorder">⠿</div>
-      <div><span class="ex-name" onclick="openExercise('${ex.id}')">${esc(ex.name)}</span>
-        <div class="ex-meta">${ex.primary.map(m=>`<span class="tag">${MUSCLES[m]||m}</span>`).join('')}<span class="tag equip">${esc(equipLabel(ex))}</span> ${esc(ex.difficulty)}</div></div>
-      <div class="ex-controls">
-        <span class="setedit"><input type="number" min="1" max="8" value="${item.sets}" onchange="editItem(${di},${ei},'sets',this.value)"> sets ×
-        <input style="width:74px" value="${esc(item.reps)}" onchange="editItem(${di},${ei},'reps',this.value)">
-        rest <input type="number" min="0" max="300" step="15" value="${item.rest}" onchange="editItem(${di},${ei},'rest',this.value)">s</span>
-        <button class="mini" onclick="openReplace(${di},${ei})">⇄ Replace</button>
-        <button class="mini" onclick="moveItem(${di},${ei},-1)">↑</button><button class="mini" onclick="moveItem(${di},${ei},1)">↓</button>
-        <button class="mini ${state.favorites.includes(ex.id)?'fav':''}" onclick="toggleFav('${ex.id}')">${state.favorites.includes(ex.id)?'★':'☆'}</button>
-        <button class="mini" onclick="removeItem(${di},${ei})">✕</button>
-      </div></div>`;}).join('')}
-    <div style="padding:12px 16px"><button class="btn small" onclick="openAdd(${di})">+ Add exercise</button></div>
-   </div>`).join('');
-  // drag reorder
-  document.querySelectorAll('.ex-row').forEach(row=>{
-    row.ondragstart=e=>{row.classList.add('dragging');e.dataTransfer.setData('text/plain',JSON.stringify({d:+row.dataset.day,i:+row.dataset.idx}));};
-    row.ondragend=()=>row.classList.remove('dragging');
-    row.ondragover=e=>e.preventDefault();
-    row.ondrop=e=>{e.preventDefault();const src=JSON.parse(e.dataTransfer.getData('text/plain'));const d=+row.dataset.day,i=+row.dataset.idx;
-      if(src.d!==d)return;const arr=state.plan.days[d].exercises;const [moved]=arr.splice(src.i,1);arr.splice(i,0,moved);save();renderPlan();renderCoverage();};
-  });
-  renderPrograms();
-}
-window.editItem=(d,i,field,val)=>{const item=state.plan.days[d].exercises[i];
-  item[field]=field==='reps'?val:clamp(+val||item[field],field==='sets'?1:0,field==='sets'?8:300);save();renderPlan();renderCoverage();};
-window.moveItem=(d,i,dir)=>{const arr=state.plan.days[d].exercises;const j=i+dir;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];save();renderPlan();};
-window.removeItem=(d,i)=>{
-  const item=state.plan.days[d].exercises[i];const ex=exById(item.exId);
-  state.plan.days[d].exercises.splice(i,1);save();
-  const cov=coverage();const weak=ex.primary.filter(m=>cov[m].total<4);
-  toast(weak.length?`Removed ${ex.name}. Heads-up: ${weak.map(m=>MUSCLES[m]).join(', ')} now has low weekly volume (${weak.map(m=>cov[m].total).join(', ')} sets).`:`Removed ${ex.name}. ${ex.primary.map(m=>MUSCLES[m]).join(', ')} still covered (${ex.primary.map(m=>cov[m].total).join(', ')} sets/week).`);
-  renderPlan();renderCoverage();};
-window.openReplace=(d,i)=>{
-  const item=state.plan.days[d].exercises[i];const cur=exById(item.exId);const alts=alternativesFor(item);
-  openModal(`<h2>Replace ${esc(cur.name)}</h2><p class="muted">Same muscle &amp; similar movement, filtered to your equipment${state.limitations.length?' and limitations':''}. Only this exercise changes — the rest of your plan is untouched.</p>
-  ${alts.length?alts.map(a=>`<div class="alt-row"><div><b>${esc(a.name)}</b><div class="ex-meta">${a.primary.map(m=>MUSCLES[m]||m).join(', ')} · ${esc(equipLabel(a))} · ${a.difficulty}${a.pattern===cur.pattern?' · same movement pattern':''}</div></div>
-    <div><button class="mini" onclick="openExercise('${a.id}')">View</button> <button class="btn small primary" onclick="doReplace(${d},${i},'${a.id}')">Use this</button></div></div>`).join('')
-   :'<p>No compatible alternatives with your current equipment. Add equipment in Setup, or add a custom exercise in Library.</p>'}`);
-};
-window.doReplace=(d,i,newId)=>{
-  const item=state.plan.days[d].exercises[i];const old=exById(item.exId);item.exId=newId;save();closeModal();
-  const warns=validatePlan();
-  toast(`Replaced ${old.name} → ${exById(newId).name}. Coverage recalculated.${warns.length?' Check plan warnings for volume balance.':''}`);
-  renderPlan();renderCoverage();};
-window.openAdd=d=>{
-  openModal(`<h2>Add exercise to ${esc(state.plan.days[d].name)}</h2>
-  <label class="field"><span>Search library</span><input id="addSearch" type="search" placeholder="e.g. curl, plank, row"></label><div id="addList"></div>`);
-  const draw=()=>{const q=$('addSearch').value.toLowerCase();
-    const list=allExercises().filter(e=>equipOK(e)&&e.name.toLowerCase().includes(q)).slice(0,14);
-    $('addList').innerHTML=list.map(e=>`<div class="alt-row"><div><b>${esc(e.name)}</b><div class="ex-meta">${e.primary.map(m=>MUSCLES[m]||m).join(', ')} · ${esc(equipLabel(e))}</div></div>
-    <button class="btn small primary" onclick="doAdd(${d},'${e.id}')">Add</button></div>`).join('')||'<p class="muted">No matches with your equipment.</p>';};
-  $('addSearch').oninput=draw;draw();};
-window.doAdd=(d,id)=>{const ex=exById(id);const sc=schemeFor(state.profile||readProfile(),ex);
-  state.plan.days[d].exercises.push({uid:uid(),exId:id,sets:sc.sets,reps:sc.reps,rest:sc.rest,intensity:'moderate'});
-  save();closeModal();toast(`Added ${ex.name}. Weekly volume recalculated.`);renderPlan();renderCoverage();};
-function renderPrograms(){
-  $('programList').innerHTML=state.programs.length?'<h3>Saved programs</h3>'+state.programs.map((p,i)=>
-   `<div class="history-item"><span><b>${esc(p.name)}</b><br>${new Date(p.created).toLocaleDateString()} · ${p.days.length} days</span>
-    <span><button class="mini" onclick="loadProgram(${i})">Load</button> <button class="mini" onclick="deleteProgram(${i})">Delete</button></span></div>`).join(''):'';
-}
-window.loadProgram=i=>{state.plan=JSON.parse(JSON.stringify(state.programs[i]));save();renderAll();toast('Program loaded.');};
-window.deleteProgram=i=>{state.programs.splice(i,1);save();renderPrograms();};
+// PWA install prompt
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; $('installBtn').classList.remove('hidden'); });
+$('installBtn').addEventListener('click', async () => { if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; $('installBtn').classList.add('hidden'); } });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(err => console.warn('SW registration failed', err));
 
-// ---------- Library ----------
-function renderLibrary(){
-  const q=($('libSearch').value||'').toLowerCase(),muscle=$('libMuscle').value,cat=$('libCategory').value;
-  let list=allExercises().filter(e=>
-    (!q||e.name.toLowerCase().includes(q)||e.primary.some(m=>(MUSCLES[m]||m).toLowerCase().includes(q)))&&
-    (!muscle||e.primary.includes(muscle))&&(!cat||e.category===cat)&&
-    (!$('libMineOnly').checked||equipOK(e))&&(!$('libFavOnly').checked||state.favorites.includes(e.id)));
-  $('libCount').textContent=list.length+' exercises';
-  $('libGrid').innerHTML=list.map(e=>`<div class="lib-card" onclick="openExercise('${e.id}')"><b>${esc(e.name)} ${state.favorites.includes(e.id)?'★':''}</b>
-   ${e.primary.map(m=>`<span class="tag">${MUSCLES[m]||m}</span>`).join('')}<span class="tag equip">${esc(equipLabel(e))}</span>
-   <div class="ex-meta">${e.category} · ${e.difficulty} · ${esc(e.pattern)}</div></div>`).join('')||'<p class="muted">No exercises match. Try clearing filters or adding equipment.</p>';
-}
-
-// ---------- Coverage ----------
-function bodyMapSVG(cov){
-  const col=m=>{const t=cov[m]?.total||0;return t===0?'#d1d5db':t<6?'#fbbf24':t>22?'#ef4444':'#14b8a6';};
-  const part=(x,y,w,h,m,rx=8)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${col(m)}" opacity=".88"><title>${MUSCLES[m]}: ${cov[m].total} sets</title></rect>`;
-  const front=`<svg width="140" height="300" viewBox="0 0 140 300"><circle cx="70" cy="24" r="16" fill="#d1d5db"/>
-   ${part(28,44,26,18,'front-delts')}${part(86,44,26,18,'front-delts')}
-   ${part(42,62,26,30,'chest-upper')}${part(72,62,26,30,'chest-upper')}
-   ${part(42,94,26,24,'chest-mid')}${part(72,94,26,24,'chest-mid')}
-   ${part(16,66,16,52,'biceps')}${part(108,66,16,52,'biceps')}
-   ${part(54,120,32,30,'upper-abs')}${part(54,152,32,28,'lower-abs')}
-   ${part(36,184,28,62,'quads')}${part(76,184,28,62,'quads')}
-   ${part(40,250,22,42,'calves')}${part(78,250,22,42,'calves')}
-   <text x="70" y="298" text-anchor="middle" font-size="11" fill="var(--muted)">FRONT</text></svg>`;
-  const back=`<svg width="140" height="300" viewBox="0 0 140 300"><circle cx="70" cy="24" r="16" fill="#d1d5db"/>
-   ${part(46,42,48,20,'traps')}${part(24,48,20,20,'rear-delts')}${part(96,48,20,20,'rear-delts')}
-   ${part(36,66,30,54,'lats')}${part(74,66,30,54,'lats')}
-   ${part(14,70,16,52,'triceps')}${part(110,70,16,52,'triceps')}
-   ${part(52,124,36,26,'lower-back')}
-   ${part(38,154,28,34,'glutes')}${part(74,154,28,34,'glutes')}
-   ${part(40,192,24,54,'hamstrings')}${part(76,192,24,54,'hamstrings')}
-   ${part(42,250,20,42,'calves')}${part(78,250,20,42,'calves')}
-   <text x="70" y="298" text-anchor="middle" font-size="11" fill="var(--muted)">BACK</text></svg>`;
-  return `<div style="display:flex;gap:6px;justify-content:center">${front}${back}</div>
-   <p class="muted" style="text-align:center">Grey = untrained · Amber = low · Teal = trained · Red = very high</p>`;
-}
-function renderCoverage(){
-  const cov=coverage();
-  $('bodyMap').innerHTML=bodyMapSVG(cov);
-  const rows=Object.values(cov).sort((a,b)=>b.total-a.total);
-  $('coverageTable').innerHTML=rows.map(v=>`<div class="cov-row" onclick="coverageDetail('${v.muscle}')">
-    <span><b>${MUSCLES[v.muscle]}</b></span>
-    <span class="cov-bar"><span class="cov-fill ${v.total<4?'low':v.total>22?'high':''}" style="display:block;width:${clamp(v.total/24*100,0,100)}%"></span></span>
-    <span>${v.total} sets · ${v.frequency}×/wk</span></div>`).join('');
-  const under=rows.filter(v=>v.total>0&&v.total<4).map(v=>MUSCLES[v.muscle]);
-  const none=rows.filter(v=>v.total===0).map(v=>MUSCLES[v.muscle]);
-  const over=rows.filter(v=>v.total>22).map(v=>MUSCLES[v.muscle]);
-  $('coverageWarnings').innerHTML=[
-    under.length?`<div class="alert warn">⚠️ Low volume: ${under.join(', ')} (&lt;4 sets/week). Add a direct exercise or extra sets if these matter to you.</div>`:'',
-    none.length?`<div class="alert info">ℹ️ Not directly trained: ${none.join(', ')}. Fine if intentional (e.g. specialised split); otherwise consider adding coverage.</div>`:'',
-    over.length?`<div class="alert warn">⚠️ Very high volume: ${over.join(', ')} (&gt;22 sets/week). Watch recovery, joints and performance.</div>`:'',
-    ...validatePlan().map(w=>`<div class="alert warn">⚠️ ${esc(w)}</div>`)
-  ].join('');
-}
-window.coverageDetail=m=>{
-  const cov=coverage();const v=cov[m];
-  $('coverageDetail').innerHTML=`<h3>${MUSCLES[m]} — ${v.total} sets/week (${v.direct} direct + ${v.indirect} indirect), ${v.frequency} session(s)</h3>`+
-   (v.exercises.length?v.exercises.map(e=>`<div class="history-item"><span><b>${esc(e.ex.name)}</b> · ${esc(e.day)}</span><span>${e.sets} sets · ${e.kind}</span></div>`).join(''):'<p class="muted">No exercises target this muscle yet. Add one from your plan or the library.</p>');
-};
-
-// ---------- Workout player + logging + progressive overload ----------
-let session=null, restTimer=null;
-window.startWorkout=di=>{
-  const day=state.plan.days[di];
-  session={dayIndex:di,dayName:day.name,started:Date.now(),idx:0,paused:false,logs:day.exercises.map(item=>({
-    exId:item.exId,plannedSets:item.sets,plannedReps:item.reps,
-    sets:Array.from({length:item.sets},()=>({weight:'',reps:'',rpe:'',done:false}))}))};
-  renderPlayer();
-};
-function lastPerformance(exId){
-  for(let i=state.history.length-1;i>=0;i--){
-    const e=state.history[i].exercises?.find(x=>x.exId===exId);
-    if(e)return{date:state.history[i].date,...e};
-  }return null;
-}
-function progressionAdvice(exId,plannedReps){
-  const last=lastPerformance(exId); if(!last)return 'First logged session — pick a weight that leaves 2–3 good reps in reserve.';
-  const top=parseInt(String(plannedReps).split('–')[1])||parseInt(plannedReps)||12;
-  const done=last.sets.filter(s=>s.done);
-  const allTop=done.length&&done.every(s=>+s.reps>=top);
-  const maxW=Math.max(0,...done.map(s=>+s.weight||0));
-  if(allTop)return `Last time (${new Date(last.date).toLocaleDateString()}) you hit the top of the rep range on every set${maxW?` at ${maxW} kg`:''}. Double progression: add the smallest step (+1–2.5 kg upper body, +2.5–5 kg lower) and rebuild reps.`;
-  return `Last time: ${done.map(s=>`${s.weight||'BW'}kg×${s.reps}`).join(', ')}. Aim to beat total reps by 1–2 before adding weight.`;
-}
-function renderPlayer(){
-  const p=$('player'); if(!session){p.classList.add('hidden');return;}
-  const item=session.logs[session.idx]; const ex=exById(item.exId);
-  const elapsed=Math.floor((Date.now()-session.started)/60000);
-  p.classList.remove('hidden');
-  p.innerHTML=`<div class="player-inner">
-   <div class="card"><div class="card-head"><h2>${esc(session.dayName)}</h2><span class="pill">Exercise ${session.idx+1}/${session.logs.length} · ${elapsed} min</span></div>
-   <div class="cov-bar"><div class="cov-fill" style="width:${(session.idx)/session.logs.length*100}%"></div></div>
-   <h2 style="margin-top:14px">${esc(ex.name)}</h2>
-   <p>${ex.primary.map(m=>`<span class="tag">${MUSCLES[m]||m}</span>`).join('')}<span class="tag equip">${esc(equipLabel(ex))}</span></p>
-   ${visualHTML(ex)}
-   <p><b>Planned:</b> ${item.plannedSets} sets × ${esc(item.plannedReps)} · Rest ${state.plan.days[session.dayIndex].exercises[session.idx].rest}s</p>
-   <p class="muted">${esc(progressionAdvice(ex.id,item.plannedReps))}</p>
-   <p class="muted">Stop this movement if you feel sharp pain. Muscle burn and effort are expected; joint pain is a signal to modify or swap.</p>
-   <div class="log-row"><b>Set</b><b>Weight (kg)</b><b>Reps / sec</b><b>RPE 1–10</b><b>Done</b></div>
-   ${item.sets.map((s,i)=>`<div class="log-row"><span>${i+1}</span>
-     <input type="number" step="0.5" value="${s.weight}" onchange="logSet(${i},'weight',this.value)" placeholder="kg">
-     <input type="number" value="${s.reps}" onchange="logSet(${i},'reps',this.value)" placeholder="reps">
-     <input type="number" min="1" max="10" value="${s.rpe}" onchange="logSet(${i},'rpe',this.value)" placeholder="RPE">
-     <input type="checkbox" ${s.done?'checked':''} onchange="logSet(${i},'done',this.checked)" style="width:22px;height:22px"></div>`).join('')}
-   <div id="restBox"></div>
-   <div class="actions">
-     <button class="btn" onclick="playerNav(-1)" ${session.idx===0?'disabled':''}>← Previous</button>
-     <button class="btn" onclick="startRest(${state.plan.days[session.dayIndex].exercises[session.idx].rest||60})">⏱ Rest timer</button>
-     ${session.idx<session.logs.length-1?`<button class="btn primary" onclick="playerNav(1)">Next exercise →</button>`
-       :`<button class="btn primary" onclick="finishWorkout()">✓ Finish workout</button>`}
-     <button class="btn" onclick="pauseWorkout()">${session.paused?'Resume':'Pause'}</button>
-     <button class="btn danger" onclick="quitWorkout()">Quit</button>
-   </div>
-   <p class="muted">Next: ${session.logs[session.idx+1]?esc(exById(session.logs[session.idx+1].exId).name):'Finish & celebrate 🎉'}</p>
-   </div></div>`;
-}
-window.logSet=(i,field,val)=>{session.logs[session.idx].sets[i][field]=val;};
-window.playerNav=d=>{session.idx=clamp(session.idx+d,0,session.logs.length-1);renderPlayer();};
-window.pauseWorkout=()=>{session.paused=!session.paused;toast(session.paused?'Paused. Take your time.':'Resumed. Let\'s go.');renderPlayer();};
-window.quitWorkout=()=>{if(confirm('Quit without saving this workout?')){session=null;clearInterval(restTimer);renderPlayer();}};
-window.startRest=secs=>{
-  clearInterval(restTimer);let left=secs;
-  const draw=()=>{const b=$('restBox');if(b)b.innerHTML=`<div class="timer">${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</div><p class="muted" style="text-align:center">Rest — breathe, shake it out, set up for the next set.</p>`;};
-  draw();restTimer=setInterval(()=>{left--;if(left<0){clearInterval(restTimer);toast('Rest over — next set!');const b=$('restBox');if(b)b.innerHTML='<p class="reconcile">Rest complete. Next set 💪</p>';}else draw();},1000);
-};
-window.finishWorkout=()=>{
-  clearInterval(restTimer);
-  const entry={id:uid(),date:new Date().toISOString(),dayName:session.dayName,
-    durationMin:Math.max(1,Math.round((Date.now()-session.started)/60000)),
-    exercises:session.logs.map(l=>({exId:l.exId,name:exById(l.exId).name,sets:l.sets}))};
-  const prs=[];
-  entry.exercises.forEach(e=>{
-    const best=Math.max(0,...e.sets.filter(s=>s.done).map(s=>+s.weight||0));
-    const prev=Math.max(0,...state.history.flatMap(h=>h.exercises.filter(x=>x.exId===e.exId).flatMap(x=>x.sets.filter(s=>s.done).map(s=>+s.weight||0))));
-    if(best>prev&&best>0)prs.push(`${e.name}: ${best} kg`);
-  });
-  state.history.push(entry);save();session=null;renderPlayer();renderAll();
-  toast(prs.length?`Workout saved 🎉 New PR — ${prs.join(', ')}`:'Workout saved 🎉 Consistency compounds.');
-};
-
-// ---------- Adaptive scheduling ----------
-window.missedWorkout=di=>{
-  const day=state.plan.days[di];
-  const occupied=new Set(state.plan.days.map(d=>d.weekday));
-  const restDays=[0,1,2,3,4,5,6].filter(d=>!occupied.has(d));
-  // recovery-aware: prefer a rest day not adjacent to a day training same primary muscles
-  const muscles=new Set(day.exercises.flatMap(i=>exById(i.exId)?.primary||[]));
-  const safe=restDays.filter(rd=>!state.plan.days.some(d=>Math.abs(d.weekday-rd)===1&&d.exercises.some(i=>exById(i.exId)?.primary.some(m=>muscles.has(m)))));
-  const target=safe[0]??restDays[0];
-  openModal(`<h2>Missed ${esc(day.name)}?</h2>
-   <p>Life happens — one missed session changes nothing long-term. Recovery beats cramming. Your options:</p>
-   ${target!==undefined?`<div class="alt-row"><div><b>Recommended: move to ${WEEKDAYS[target]}</b><div class="ex-meta">${safe.length?'No muscle overlap with neighbouring days — recovery preserved.':'Closest rest day; keep intensity moderate.'}</div></div>
-     <button class="btn small primary" onclick="applyMissed(${di},'move',${target})">Move it</button></div>`:''}
-   <div class="alt-row"><div><b>Shift the rest of the week +1 day</b><div class="ex-meta">Keeps session order and spacing.</div></div>
-     <button class="btn small" onclick="applyMissed(${di},'shift')">Shift</button></div>
-   <div class="alt-row"><div><b>Skip it, keep the schedule</b><div class="ex-meta">Often the best call in a busy week. Do not double up tomorrow.</div></div>
-     <button class="btn small" onclick="applyMissed(${di},'skip')">Skip</button></div>`);
-};
-window.applyMissed=(di,action,target)=>{
-  const day=state.plan.days[di];
-  if(action==='move'){state.adjustments.push({date:new Date().toISOString(),note:`Moved ${day.name} ${WEEKDAYS[day.weekday]} → ${WEEKDAYS[target]}`});day.weekday=target;}
-  if(action==='shift'){state.plan.days.forEach(d=>{if(d.weekday>=day.weekday)d.weekday=(d.weekday+1)%7;});
-    state.adjustments.push({date:new Date().toISOString(),note:`Shifted week +1 day after missing ${day.name}`});}
-  if(action==='skip'){state.adjustments.push({date:new Date().toISOString(),note:`Skipped ${day.name}, kept schedule`});}
-  state.plan.days.sort((a,b)=>a.weekday-b.weekday);save();closeModal();renderPlan();
-  toast(action==='skip'?'Skipped — schedule kept. Next session as planned.':'Schedule updated, recovery preserved.');
-};
-
-// ---------- Progress ----------
-function renderProgress(){
-  const h=state.history;
-  const now=new Date();const weekAgo=new Date(now-7*864e5),monthAgo=new Date(now-30*864e5);
-  const planned=state.plan?.days.length||3;
-  const wk=h.filter(x=>new Date(x.date)>=weekAgo).length,mo=h.filter(x=>new Date(x.date)>=monthAgo).length;
-  const totalSets=h.reduce((a,x)=>a+x.exercises.reduce((s,e)=>s+e.sets.filter(z=>z.done).length,0),0);
-  $('progressSummary').innerHTML=[
-    ['Workouts (7 days)',wk],['Consistency (7d)',Math.round(clamp(wk/planned,0,1)*100)+'%'],
-    ['Workouts (30 days)',mo],['Consistency (30d)',Math.round(clamp(mo/(planned*4.3),0,1)*100)+'%'],
-    ['Completed sets (all time)',totalSets],['Schedule adjustments',state.adjustments.length]
-  ].map(([k,v])=>`<div class="stat"><span>${k}</span><strong>${v}</strong></div>`).join('');
-  // volume chart: last 8 sessions completed sets
-  const last=h.slice(-8);
-  $('volumeChart').innerHTML=last.length?`<div class="bars">${last.map(x=>{
-    const sets=x.exercises.reduce((s,e)=>s+e.sets.filter(z=>z.done).length,0);
-    return `<div class="bar-wrap"><div>${sets}</div><div class="bar" style="height:${clamp(sets*4,3,95)}px"></div><div>${new Date(x.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</div></div>`;}).join('')}</div>`
-   :'<p class="muted">Complete a workout (Start workout → log sets → Finish) and your volume trend appears here.</p>';
-  // exercise selector for strength chart
-  const names=[...new Set(h.flatMap(x=>x.exercises.map(e=>e.exId)))];
-  const sel=$('progExercise');const cur=sel.value;
-  sel.innerHTML=names.map(id=>`<option value="${id}">${esc(exById(id)?.name||id)}</option>`).join('')||'<option value="">No logged exercises yet</option>';
-  if(names.includes(cur))sel.value=cur;
-  drawStrength();
-  // PRs
-  const prMap={};
-  h.forEach(x=>x.exercises.forEach(e=>e.sets.filter(s=>s.done).forEach(s=>{
-    const w=+s.weight||0;if(w>(prMap[e.exId]?.weight||0))prMap[e.exId]={name:e.name,weight:w,reps:s.reps,date:x.date};})));
-  $('prList').innerHTML=Object.values(prMap).sort((a,b)=>b.weight-a.weight).slice(0,12)
-    .map(p=>`<div class="history-item"><span><b>${esc(p.name)}</b></span><span>${p.weight} kg × ${p.reps} · ${new Date(p.date).toLocaleDateString()}</span></div>`).join('')
-    ||'<p class="muted">Log weighted sets to set your first personal records.</p>';
-  $('historyList').innerHTML=h.slice().reverse().slice(0,20).map(x=>
-   `<div class="history-item"><span><b>${esc(x.dayName)}</b> · ${new Date(x.date).toLocaleDateString()}<br>${x.exercises.map(e=>esc(e.name)).join(', ')}</span>
-    <span>${x.durationMin} min · ${x.exercises.reduce((s,e)=>s+e.sets.filter(z=>z.done).length,0)} sets done</span></div>`).join('')
-   ||'<p class="muted">No completed workouts yet.</p>';
-}
-function drawStrength(){
-  const id=$('progExercise').value;const box=$('strengthChart');
-  if(!id){box.innerHTML='<p class="muted">Log a weighted exercise to see progression.</p>';return;}
-  const points=state.history.filter(x=>x.exercises.some(e=>e.exId===id)).map(x=>{
-    const e=x.exercises.find(z=>z.exId===id);
-    return{date:x.date,max:Math.max(0,...e.sets.filter(s=>s.done).map(s=>+s.weight||0)),
-      reps:e.sets.filter(s=>s.done).reduce((a,s)=>a+(+s.reps||0),0)};}).filter(p=>p.max>0);
-  if(!points.length){box.innerHTML='<p class="muted">No weighted sets logged for this exercise yet.</p>';return;}
-  const max=Math.max(...points.map(p=>p.max));
-  box.innerHTML=`<div class="bars">${points.slice(-10).map(p=>`<div class="bar-wrap"><div>${p.max}kg</div><div class="bar" style="height:${clamp(p.max/max*95,4,95)}px"></div><div>${new Date(p.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}<br>${p.reps} reps</div></div>`).join('')}</div>
-   <p class="muted">${esc(progressionAdvice(id,'8–12'))}</p>`;
-}
-
-// ---------- AI coach (rule-based, uses your data) ----------
-const COACH_QS=['Can I make today shorter?','Am I doing too much volume?','Why train a muscle twice a week?','I missed two workouts — now what?','Can I add more core?','Switch gym to home?','Make it more challenging','Am I progressing?','What should I eat around training?'];
-function coachAnswer(qRaw){
-  const q=qRaw.toLowerCase();const plan=state.plan;const cov=coverage();const p=state.profile||readProfile();
-  const topMuscles=Object.values(cov).sort((a,b)=>b.total-a.total).slice(0,3).map(v=>`${MUSCLES[v.muscle]} ${v.total}`).join(', ');
-  const lowMuscles=Object.values(cov).filter(v=>v.total>0&&v.total<4).map(v=>MUSCLES[v.muscle]);
-  if(/pain|hurt|injur/.test(q))return 'Stop the movement that causes sharp pain — that is never something to push through. Swap it (Replace button) for a pain-free alternative hitting the same muscle, reduce load/range, and if pain persists, recurs, or followed an injury, see a clinician/physio. Tell me which exercise and where it hurts and I will suggest swaps.';
-  if(/short|time|busy|quick/.test(q)){
-    const day=plan?.days[0];
-    return `Yes. Your ${day?day.name:'next'} session is ~${day?estMinutes(day):45} min. Short version: keep the first 3–4 exercises (the compounds), drop the last isolation move, and use supersets for arms/core. You keep ~80% of the stimulus in ~60% of the time. Or regenerate with a shorter session duration in Setup — your plan structure stays.`;
-  }
-  if(/volume|too much|overtrain|recovery|tired|sore/.test(q)){
-    const over=Object.values(cov).filter(v=>v.total>22).map(v=>MUSCLES[v.muscle]);
-    return `Your highest weekly volumes: ${topMuscles||'no plan yet'} sets. ${over.length?`${over.join(', ')} is above ~22 sets/week — that is where returns flatten and recovery suffers for most people. Consider trimming 2–4 sets there.`:'Nothing is in the excessive zone (>22 sets/muscle/week).'} ${lowMuscles.length?`Low side: ${lowMuscles.join(', ')} under 4 sets — only a problem if you care about those muscles.`:'Coverage looks balanced.'} Soreness lasting >72h, falling performance, or poor sleep = deload a week at ~60% sets.`;
-  }
-  if(/twice|frequency|why.*muscle/.test(q))return `Training a muscle 2×/week lets you spread quality volume across fresher sessions — for hypertrophy it generally beats 1× at equal weekly sets, and each session stays shorter. In your plan: ${Object.values(cov).filter(v=>v.frequency>=2).slice(0,5).map(v=>`${MUSCLES[v.muscle]} ${v.frequency}×`).join(', ')||'generate a plan first'}. Recovery between exposures is where growth happens.`;
-  if(/miss|skip|travel|holiday|vacation/.test(q))return `Do not double up or cram. Use "Missed it?" on the day card — I will propose moving it to a rest day without muscle overlap, shifting the week, or skipping cleanly. Two missed sessions: skip both or move just the bigger one (legs/upper), keep eating protein, walk daily. You lose almost nothing in 1–2 weeks; consistency over months is the whole game. You have ${state.history.length} logged workout(s) banked — protect the habit, not the streak.`;
-  if(/core|abs|belly|love handle/.test(q)){
-    const coreSets=['upper-abs','lower-abs','obliques','deep-core'].reduce((a,m)=>a+cov[m].direct,0);
-    return `You currently have ${coreSets} direct core sets/week. Adding 2 exercises × 3 sets (one flexion like cable crunch, one stability like dead bug/Pallof) at the end of 2–3 sessions is plenty. Important: core work strengthens the waist but cannot spot-reduce belly fat or love handles — that comes from your overall deficit (Macros tab), steps, sleep, and time.`;
-  }
-  if(/home|gym|switch|equipment/.test(q))return `Your plan is built for ${envLabel(p.environment)} with ${state.equipment.length?state.equipment.length+' selected equipment items':'bodyweight only'}. To switch: change Environment + equipment chips in Setup, then "Check equipment compatibility" — I will flag incompatible exercises and offer swaps without rebuilding your customised plan. Or hit Generate for a fresh ${p.environment==='gym'?'home':'gym'} plan and Save-as-program to keep both.`;
-  if(/hard|challeng|intense|easy|boring/.test(q))return `Three levers, in order: 1) Add reps until you top the range on all sets, then add weight (double progression — the player shows your last performance). 2) Add 1 set to your first two exercises. 3) Slow the lowering phase to 3 seconds. Change Intensity to Hard in Setup and regenerate only if you want it baked in. Current goal scheme: ${GOAL_SCHEMES[p.goal].label}.`;
-  if(/progress|result|working|plateau/.test(q)){
-    const wk=state.history.filter(h=>new Date(h.date)>=new Date(Date.now()-7*864e5)).length;
-    return `Data check: ${state.history.length} workouts logged total, ${wk} in the last 7 days (plan: ${plan?.days.length||p.days}/week). ${state.history.length<6?'Too early to judge physique change — judge process: sessions done, loads/reps trending up, waist/photos every 4 weeks.':wk>=(plan?.days.length||3)?'Consistency is there. If loads and reps are climbing in Progress → Strength, the program is working even before the mirror shows it.':'Consistency is the bottleneck, not the program. Shrink the session (shorter duration) or drop a day — a plan you complete beats a perfect plan you skip.'} Protein target from Macros tab + sleep are the other two multipliers.`;
-  }
-  if(/eat|protein|nutrition|food|diet|calorie/.test(q)){
-    const m=calcMacros(state.macros,MACRO_MODES[state.macros.mode]);
-    return `Your current macro targets (${MACRO_MODES[state.macros.mode].label}): ${m.calories.toLocaleString()} kcal, protein ${m.protein}g, fat ${m.fat}g, carbs ${m.carbs}g, fiber ${m.fiber}g, ${m.steps.toLocaleString()} steps. Around training: carbs+protein 1–3h before, a protein-rich meal after, hydrate through the day. Adjust in the Macros tab — it never overwrites your training plan.`;
-  }
-  if(/replace|swap|alternative|instead/.test(q))return 'Tap ⇄ Replace on any exercise — alternatives are matched by muscle, movement pattern, your equipment and limitations, and only that exercise changes. Tell me the exercise name here and I will list your best options from your equipment.';
-  if(/cardio|run|walk|steps/.test(q)){const c=cardioPrescription(p);return `For ${goalLabel(p.goal)}: ${c.frequency}, ${c.duration}, ${c.intensity}. ${c.progression} Keep hard cardio (HIIT/running) at least a day away from heavy legs when muscle gain matters.`;}
-  if(/yoga|mobility|stretch|flexib/.test(q))return 'Add a Yoga & Mobility day by choosing Combination environment (or Yoga for a full practice), or finish sessions with 5 minutes: cat-cow, thoracic open book, 90/90 hips, deep squat hold — all in the Library with breathing and alignment cues.';
-  return `Based on your ${plan?plan.name:'(no plan yet — generate one above)'}: top volumes are ${topMuscles||'—'}, goal is ${goalLabel(p.goal)}, ${p.days} days/week at ${envLabel(p.environment)}. Ask me about volume, shortening a session, missed workouts, core, equipment switches, progression, cardio, or nutrition — or tap a question above.`;
-}
-function renderCoach(){
-  $('coachChips').innerHTML=COACH_QS.map(q=>`<button class="chip" onclick="askCoach('${q.replace(/'/g,"\\'")}')">${q}</button>`).join('');
-  $('coachChat').innerHTML=state.coach.map(m=>`<div class="msg ${m.role}">${esc(m.text)}</div>`).join('')
-    ||'<div class="msg coach">Hey — I coach from your actual plan, equipment, coverage and history. Generate a plan, then ask me anything.</div>';
-  $('coachChat').scrollTop=1e6;
-}
-window.askCoach=q=>{
-  state.coach.push({role:'user',text:q});state.coach.push({role:'coach',text:coachAnswer(q)});
-  state.coach=state.coach.slice(-30);save();renderCoach();
-};
-
-// ---------- Macros module (integrated v2 calculator) ----------
-const MACRO_MODES={
- fatLoss:{label:'Fat Loss',stepsPerKg:150,caloriesPerKg:24,proteinPerGoalKg:1.9,fatPerKg:0.7},
- maintenance:{label:'Maintenance',stepsPerKg:125,caloriesPerKg:31,proteinPerGoalKg:1.6,fatPerKg:0.8},
- muscleGain:{label:'Muscle Gain',stepsPerKg:100,caloriesPerKg:34,proteinPerGoalKg:2.0,fatPerKg:0.9}};
-function calcMacros({cw,gw,sex},m){
-  let cal=cw*m.caloriesPerKg;const floor=sex==='female'?1200:1500;let floorApplied=false;
-  if(cal<floor){cal=floor;floorApplied=true;}
-  const calories=Math.round(cal/10)*10,steps=Math.round(cw*m.stepsPerKg/100)*100;
-  const protein=Math.round(gw*m.proteinPerGoalKg),fat=Math.round(cw*m.fatPerKg);
-  const fiber=Math.round(calories/1000*14*10)/10,carbs=Math.round((calories-protein*4-fat*9)/4);
-  return{steps,calories,protein,fat,fiber,carbs,total:protein*4+fat*9+carbs*4,floorApplied,floor};
-}
-function renderMacros(){
-  document.querySelectorAll('#macroModeGroup .seg').forEach(b=>b.classList.toggle('active',b.dataset.mmode===state.macros.mode));
-  $('mCw').value=state.macros.cw;$('mGw').value=state.macros.gw;$('mHeight').value=state.macros.height;
-  const m=MACRO_MODES[state.macros.mode];const r=calcMacros(state.macros,m);
-  $('macroOut').innerHTML=[['Calories',r.calories.toLocaleString()+' kcal'],['Steps',r.steps.toLocaleString()],
-   ['Protein',r.protein+'g'],['Fat',r.fat+'g'],['Carbs',r.carbs+'g'],['Fiber',r.fiber.toFixed(1)+'g']]
-   .map(([k,v])=>`<div class="stat"><span>${k}</span><strong>${v}</strong></div>`).join('');
-  $('macroCheck').textContent=`✓ Check: ${r.protein}×4 + ${r.fat}×9 + ${r.carbs}×4 = ${r.total.toLocaleString()} kcal${r.total===r.calories?' — matches target.':' (rounding)'}`;
-  const warns=[];
-  const bmi=state.macros.gw/Math.pow(state.macros.height/100,2);
-  if(bmi<18.5)warns.push(`Goal BMI ${bmi.toFixed(1)} is below 18.5 — consider a higher goal weight and clinician input.`);
-  if(r.floorApplied)warns.push(`Calories raised to the safety floor (${r.floor} kcal).`);
-  if(state.macros.mode==='fatLoss'&&state.macros.gw>state.macros.cw)warns.push('Fat Loss mode: goal weight should be ≤ current weight.');
-  if(state.macros.mode==='muscleGain'&&state.macros.gw<state.macros.cw)warns.push('Muscle Gain mode: goal weight should be ≥ current weight.');
-  $('macroWarnings').innerHTML=warns.map(w=>`<div class="alert warn">⚠️ ${esc(w)}</div>`).join('');
-}
-
-// ---------- Acceptance tests (spec §24) ----------
-function runAcceptanceTests(){
-  const snap=JSON.stringify({equipment:state.equipment,limitations:state.limitations,targets:state.targets,plan:state.plan,history:state.history,profile:state.profile});
-  const results=[];const T=(name,pass,detail='')=>results.push({name,pass:!!pass,detail});
-  const base={name:'Test',age:32,sex:'male',height:175,weight:80,goalWeight:75,goal:'general',experience:'beginner',environment:'home',days:3,duration:52,split:'auto',core:'integrated',cardio:'walking',intensity:'moderate',avoid:'',preferred:'',medical:false};
-  try{
-    state.limitations=[];state.targets=[];
-    // T1 beginner home 3d no equipment
-    state.equipment=[];let plan=generatePlan({...base});
-    T('T1 Beginner home 3d bodyweight',plan.days.length===3&&plan.days.every(d=>d.exercises.length>=4&&d.exercises.every(i=>equipOK(exById(i.exId),[]))),plan.days.map(d=>d.name).join('/'));
-    // T2 intermediate gym 5d machines hypertrophy
-    state.equipment=['chest-press-machine','incline-press-machine','pec-deck','lat-pulldown','seated-row','leg-press','leg-extension','leg-curl','shoulder-press-machine','lateral-raise-machine','cable','dumbbells','barbell','bench','treadmill'];
-    plan=generatePlan({...base,experience:'intermediate',environment:'gym',days:5,goal:'muscleGain',goalWeight:85});
-    T('T2 Intermediate gym 5d hypertrophy',plan.days.length===5&&plan.days.every(d=>d.exercises.every(i=>equipOK(exById(i.exId)))),plan.days.map(d=>d.name).join('/'));
-    // T3 replace machine chest press -> push-ups, only that changes
-    state.equipment=['chest-press-machine'];
-    const day={id:'t',name:'Push',weekday:0,exercises:[{uid:'a',exId:'machine-chest-press',sets:4,reps:'8–12',rest:90},{uid:'b',exId:'push-ups',sets:3,reps:'12',rest:60}]};
-    state.plan={id:'t',name:'t',days:[day]};
-    const alts=alternativesFor(day.exercises[0]);
-    const before=JSON.stringify(day.exercises[1]);day.exercises[0].exId='push-ups';
-    T('T3 Replace chest press→push-ups isolated',alts.some(a=>a.id==='push-ups')&&JSON.stringify(day.exercises[1])===before&&day.exercises[0].exId==='push-ups');
-    // T4 remove -> coverage recalculates
-    state.equipment=[];state.plan=generatePlan({...base});
-    const covBefore=coverage()['chest-mid'].total;
-    const di=state.plan.days.findIndex(d=>d.exercises.some(i=>exById(i.exId).primary.includes('chest-mid')));
-    const ei=state.plan.days[di].exercises.findIndex(i=>exById(i.exId).primary.includes('chest-mid'));
-    state.plan.days[di].exercises.splice(ei,1);
-    T('T4 Remove exercise recalculates coverage',coverage()['chest-mid'].total<covBefore,`${covBefore}→${coverage()['chest-mid'].total}`);
-    // T5 equipment change -> incompatible identified + alternatives
-    state.equipment=['chest-press-machine','dumbbells'];
-    state.plan={id:'t',name:'t',days:[{id:'d',name:'Push',weekday:0,exercises:[{uid:'a',exId:'machine-chest-press',sets:4,reps:'8–12',rest:90}]}]};
-    state.equipment=[];
-    const incompat=state.plan.days[0].exercises.filter(i=>!equipOK(exById(i.exId)));
-    T('T5 Equipment change flags incompatibility',incompat.length===1&&alternativesFor(state.plan.days[0].exercises[0]).length>0);
-    // T6 missed workout -> recovery-aware proposal exists
-    state.plan=generatePlan({...base,days:3});
-    const occupied=new Set(state.plan.days.map(d=>d.weekday));
-    const rest=[0,1,2,3,4,5,6].filter(d=>!occupied.has(d));
-    T('T6 Missed workout has rest-day option',rest.length>0,'rest days '+rest.map(d=>WEEKDAYS[d]).join(','));
-    // T7 progressive overload updates
-    state.history=[{id:'h',date:new Date().toISOString(),dayName:'Push',durationMin:50,exercises:[{exId:'machine-chest-press',name:'Machine Chest Press',sets:[{weight:60,reps:12,rpe:8,done:true},{weight:60,reps:12,rpe:8,done:true}]}]}];
-    T('T7 Double progression advice',/add the smallest step/i.test(progressionAdvice('machine-chest-press','8–12')));
-    // T8 visual trainer
-    const html=exerciseDetailHTML(exById('machine-chest-press'));
-    T('T8 Visual trainer begin/end',html.includes('BEGIN POSITION')&&html.includes('END POSITION')&&html.includes(exById('machine-chest-press').movement.slice(0,20)));
-    // T9 home<->gym switch preserves preferences
-    const prof={...base,avoid:'burpees',preferred:'goblet squat'};
-    state.equipment=[];const homePlan=generatePlan(prof);
-    state.equipment=['dumbbells','bench','cable','lat-pulldown','leg-press'];
-    const gymPlan=generatePlan({...prof,environment:'gym'});
-    T('T9 Home↔gym switch',homePlan.days.every(d=>d.exercises.every(i=>equipOK(exById(i.exId),[])))&&gymPlan.days.length===3&&prof.avoid==='burpees');
-    // T10 persistence round-trip
-    state.plan=gymPlan;save();
-    const reloaded=JSON.parse(localStorage.getItem(LS_KEY));
-    T('T10 Persistence round-trip',reloaded.plan.id===gymPlan.id&&Array.isArray(reloaded.history));
-    // Macros references
-    const m1=calcMacros({cw:80,gw:68,sex:'male'},MACRO_MODES.fatLoss);
-    const m2=calcMacros({cw:80,gw:80,sex:'male'},MACRO_MODES.maintenance);
-    const m3=calcMacros({cw:80,gw:85,sex:'male'},MACRO_MODES.muscleGain);
-    T('Macros 3-mode references',m1.calories===1920&&m1.protein===129&&m2.calories===2480&&m3.calories===2720&&m3.protein===170);
-  }catch(err){T('Test harness error',false,String(err&&err.message||err));}
-  const restored=JSON.parse(snap);
-  Object.assign(state,restored);save();
-  const passed=results.filter(r=>r.pass).length;
-  console.log(`[AI Trainer] Acceptance tests ${passed}/${results.length}`,results);
-  $('testLog').textContent=`Automated acceptance tests: ${passed}/${results.length} PASS\n`+results.map(r=>`${r.pass?'✓':'✗'} ${r.name}${r.detail?' — '+r.detail:''}`).join('\n');
-  $('macroBadge').textContent=passed===results.length?'✓ All tests PASS':`Tests ${passed}/${results.length}`;
-  return results;
-}
-
-// ---------- Wiring / init ----------
-function renderAll(){renderChips();renderPlan();renderLibrary();renderCoverage();renderProgress();renderCoach();renderMacros();}
-function init(){
-  // import macros v2 inputs if present
-  try{const old=JSON.parse(localStorage.getItem('dmc_last_inputs_v1')||'null');
-    if(old&&!state.profile){state.macros.cw=+old.cw||80;state.macros.gw=+old.gw||68;state.macros.height=+old.height||175;state.macros.age=+old.age||32;state.macros.sex=old.sex||'male';}
-  }catch{}
-  if(state.profile)fillProfile(state.profile);
-  else{ // sensible defaults from macros
-    $('pAge').value=state.macros.age;$('pSex').value=state.macros.sex;$('pHeight').value=state.macros.height;
-    $('pWeight').value=state.macros.cw;$('pGoalWeight').value=state.macros.gw;}
-  // library selects
-  $('libMuscle').innerHTML='<option value="">All muscles</option>'+Object.entries(MUSCLES).map(([id,l])=>`<option value="${id}">${l}</option>`).join('');
-  $('customMuscle').innerHTML=Object.entries(MUSCLES).map(([id,l])=>`<option value="${id}">${l}</option>`).join('');
-  $('customEquip').innerHTML=(window.EQUIPMENT_CATALOG||[]).map(e=>`<option value="${e.id}">${e.label}</option>`).join('');
-  // tabs
-  document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
-    document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));
-    document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active',p.id==='tab-'+t.dataset.tab));
-    window.scrollTo({top:0,behavior:'smooth'});});
-  $('modalClose').onclick=closeModal;
-  $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
-  $('equipAllGym').onclick=()=>{state.equipment=(window.EQUIPMENT_CATALOG||[]).filter(e=>e.id!=='bodyweight').map(e=>e.id);save();renderChips();renderLibrary();toast('All gym equipment selected.');};
-  $('equipNone').onclick=()=>{state.equipment=[];save();renderChips();renderLibrary();toast('Bodyweight only.');};
-  const doGenerate=()=>{
-    const p=readProfile();
-    if(!(p.age>=10&&p.age<=100&&p.height>=120&&p.height<=230&&p.weight>=35&&p.weight<=250)){toast('Check age (10–100), height (120–230 cm) and weight (35–250 kg).');return;}
-    state.profile=p;setupWarnings(p);
-    state.plan=generatePlan(p);state.originalPlan=JSON.parse(JSON.stringify(state.plan));
-    // sync macros goal (never overwrite macro targets silently: only suggest mode)
-    state.macros.cw=p.weight;state.macros.height=p.height;state.macros.age=p.age;state.macros.sex=p.sex;
-    if(p.goalWeight)state.macros.gw=p.goalWeight;
-    if(['fatLoss','muscleGain'].includes(p.goal))state.macros.mode=p.goal;
-    if(p.goal==='recomp'||p.goal==='general'||p.goal==='health')state.macros.mode='maintenance';
-    save();renderAll();
-    toast(`Plan generated: ${state.plan.name}. Scroll to your week 👇`);
-    $('dashboardCard').scrollIntoView({behavior:'smooth'});
-  };
-  $('generateBtn').onclick=doGenerate;$('regenBtn').onclick=doGenerate;
-  $('restoreBtn').onclick=()=>{if(state.originalPlan){state.plan=JSON.parse(JSON.stringify(state.originalPlan));save();renderAll();toast('Original plan restored.');}else toast('No original plan yet — generate one first.');};
-  $('checkEquipBtn').onclick=()=>{
-    if(!state.plan)return toast('Generate a plan first.');
-    const bad=[];
-    state.plan.days.forEach((d,di)=>d.exercises.forEach((item,ei)=>{const e=exById(item.exId);if(e&&!equipOK(e))bad.push({di,ei,e});}));
-    if(!bad.length)return toast('✅ Every exercise matches your selected equipment.');
-    openModal(`<h2>${bad.length} incompatible exercise(s)</h2><p class="muted">These need equipment you haven't selected. Swap each one — the rest of your plan stays untouched.</p>`+
-      bad.map(b=>`<div class="alt-row"><div><b>${esc(b.e.name)}</b><div class="ex-meta">${esc(state.plan.days[b.di].name)} · needs ${esc(equipLabel(b.e))}</div></div>
-      <button class="btn small primary" onclick="closeModal();openReplace(${b.di},${b.ei})">Find replacement</button></div>`).join(''));
-  };
-  $('saveProgramBtn').onclick=()=>{if(!state.plan)return toast('Generate a plan first.');
-    state.programs.push(JSON.parse(JSON.stringify(state.plan)));save();renderPrograms();toast('Program saved. You can keep multiple programs and switch any time.');};
-  $('exportBtn').onclick=()=>{
-    if(!state.plan)return toast('Generate a plan first.');
-    const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),profile:state.profile,equipment:state.equipment,plan:state.plan,history:state.history,macros:state.macros},null,2)],{type:'application/json'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ai-personal-trainer-plan.json';a.click();URL.revokeObjectURL(a.href);};
-  $('printBtn').onclick=()=>window.print();
-  ['libSearch','libMuscle','libCategory','libMineOnly','libFavOnly'].forEach(id=>$(id).addEventListener('input',renderLibrary));
-  $('customAddBtn').onclick=()=>{
-    const name=$('customName').value.trim();if(!name)return toast('Give your custom exercise a name.');
-    state.custom.push({id:'custom-'+uid(),name,primary:[$('customMuscle').value],secondary:[],pattern:'horizontal-push',
-      equipment:[$('customEquip').value],difficulty:'intermediate',category:'strength',contra:[],
-      begin:'Set up in a stable, comfortable starting position.',movement:'Move through a controlled, pain-free range of motion.',
-      end:'Finish under control without slamming joints.',breathing:'Exhale on effort, inhale on the return.',
-      mistakes:['Rushing reps','Using momentum'],safety:'Stop if you feel sharp pain; progress load gradually.',cues:['Control the lowering phase','Full range you own']});
-    save();renderLibrary();toast(`Custom exercise "${name}" added to your library.`);};
-  $('progExercise').addEventListener('change',drawStrength);
-  $('coachSend').onclick=()=>{const v=$('coachInput').value.trim();if(v){askCoach(v);$('coachInput').value='';}};
-  $('coachInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('coachSend').click();});
-  document.querySelectorAll('#macroModeGroup .seg').forEach(b=>b.onclick=()=>{state.macros.mode=b.dataset.mmode;
-    if(b.dataset.mmode==='maintenance')state.macros.gw=state.macros.cw;
-    if(b.dataset.mmode==='muscleGain'&&state.macros.gw<=state.macros.cw)state.macros.gw=state.macros.cw+5;
-    if(b.dataset.mmode==='fatLoss'&&state.macros.gw>state.macros.cw)state.macros.gw=Math.max(35,state.macros.cw-5);
-    save();renderMacros();});
-  [['mCw','cw'],['mGw','gw'],['mHeight','height']].forEach(([id,key])=>$(id).addEventListener('input',e=>{state.macros[key]=+e.target.value||state.macros[key];save();renderMacros();}));
-  // theme + install + SW
-  const applyTheme=t=>{document.documentElement.dataset.theme=t;$('themeToggle').textContent=t==='dark'?'☀️':'🌙';localStorage.setItem('dmc_theme',t);};
-  $('themeToggle').onclick=()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
-  applyTheme(localStorage.getItem('dmc_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
-  let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').classList.remove('hidden');});
-  $('installBtn').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').classList.add('hidden');}};
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('service-worker.js').catch(e=>console.warn('SW',e));
-  if(state.profile)setupWarnings(state.profile);
-  renderAll();
-  runAcceptanceTests();
-  renderAll(); // restore UI after tests touched state
-}
-document.addEventListener('DOMContentLoaded',init);
+// Init
+loadInputs();
+syncModeUI();
+render();
+renderHistory();
+runReferenceTests();

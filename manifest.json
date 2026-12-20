@@ -1,6 +1,6 @@
 {
   "background_color": "#ffffff",
-  "description": "Personalized workout planner & fitness coach: plans, exercise library, muscle coverage, progressive overload, adaptive scheduling and macros.",
+  "description": "Fat Loss, Maintenance & Muscle Gain daily targets for steps, calories, protein, fat, fiber and carbs.",
   "display": "standalone",
   "icons": [
     {
@@ -28,10 +28,10 @@
       "type": "image/svg+xml"
     }
   ],
-  "name": "AI Personal Trainer",
+  "name": "Daily Macros Calculator",
   "orientation": "portrait",
   "scope": "./",
-  "short_name": "Trainer",
+  "short_name": "Macros",
   "start_url": "./index.html",
   "theme_color": "#0f766e"
 }
