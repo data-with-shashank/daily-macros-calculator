@@ -518,7 +518,7 @@ window.muscleTap=(slug,el)=>{
   document.querySelectorAll('#bodyMap polygon').forEach(pg=>{
     const sel=pg.dataset.slug===slug;
     pg.setAttribute('stroke',sel?'#111827':'rgba(255,255,255,.8)');
-    pg.setAttribute('stroke-width',sel?'14':'5');});
+    pg.setAttribute('stroke-width',sel?'22':'5');pg.style.filter=sel?'drop-shadow(0 0 6px rgba(17,24,39,.8))':'';});
   const ids=ANATOMY_MAP[slug];
   const box=$('muscleInfo');if(!box)return;
   if(!ids){box.innerHTML=`<div class="alert info">${slug==='head'?'Head':'Knees'} — not a trained muscle group.</div>`;return;}
@@ -528,7 +528,6 @@ window.muscleTap=(slug,el)=>{
       <b>${MUSCLES[id]||id}</b> — ${v.total} sets/week (${v.direct} direct + ${v.indirect} indirect) · ${v.frequency} session(s)
       ${v.exercises.length?v.exercises.map(e=>`<div class="history-item"><span>${esc(e.ex.name)} · ${esc(e.day)}</span><span>${e.sets} sets · ${e.kind}</span></div>`).join(''):'<div class="muted">Not trained yet this week.</div>'}
     </div>`;}).join('');
-  box.scrollIntoView({behavior:'smooth',block:'nearest'});
 };
 
 function renderCoverage(){
