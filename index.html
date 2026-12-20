@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
-<link rel="stylesheet" href="styles.css?v=16" />
+<link rel="stylesheet" href="styles.css?v=17" />
 </head>
 <body>
 <header class="topbar">
@@ -164,6 +164,9 @@
 
   <!-- ============ PROGRESS TAB ============ -->
   <section id="tab-progress" class="tabpane">
+    <div class="card"><div class="card-head"><h2>❤️ Health sync</h2><span class="pill teal" id="healthSyncPill">Not connected</span></div>
+      <div id="healthSyncBox"><p class="muted">Connects Samsung Health / Google Health steps, sleep, heart rate and Feel Fit body metrics (via Health Connect) into this app automatically. Data is end-to-end encrypted — only this device can read it.</p></div>
+    </div>
     <div class="card"><div class="card-head"><h2>🚶 Steps &amp; outdoor activity</h2></div>
       <div id="stepsSummary"></div>
       <div class="grid2">
@@ -249,8 +252,8 @@
 <div id="toast" class="toast hidden"></div>
 
 <footer>AI Personal Trainer PWA — works offline • Installable on iPhone &amp; Android • Your data stays on this device • Exercise photos: free-exercise-db • Muscle anatomy: react-body-highlighter (MIT)</footer>
-<script src="exercises.js?v=16"></script><script src="images.js?v=16"></script><script src="anatomy.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="exercises.js?v=17"></script><script src="images.js?v=17"></script><script src="anatomy.js?v=17"></script>
+<script src="app.js?v=17"></script>
 <script>
 // Self-heal: if a stale/mixed cache stops the app initialising, clear caches + SW and reload fresh once.
 setTimeout(function(){
@@ -270,7 +273,7 @@ setTimeout(function(){
 <script>
 // Version check: if a newer build exists, clear stale caches/SW and reload fresh (once per version).
 (function(){
-  var APP_VERSION=16;
+  var APP_VERSION=17;
   fetch('version.txt?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
     var latest=parseInt(t,10);
     if(latest>APP_VERSION&&sessionStorage.getItem('apt_upd')!=String(latest)){

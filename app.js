@@ -713,7 +713,73 @@ function renderActivity(){
     ||'<p class="muted">No outdoor activities logged yet. Walk, ride, trek, swim, play — log it here and it counts toward your week.</p>';
 }
 
+// ---------- Health sync (encrypted cloud sync via Health Connect) ----------
+function b64urlToBytes(str){str=str.replace(/-/g,'+').replace(/_/g,'/');while(str.length%4)str+='=';
+  const bin=atob(str);const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out;}
+async function healthSyncNow(manual){
+  const keyStr=localStorage.getItem('apt_health_key');
+  if(!keyStr){renderHealth();return;}
+  try{
+    const res=await fetch('health-sync.json?ts='+Date.now(),{cache:'no-store'});
+    if(!res.ok)throw new Error('sync file '+res.status);
+    const blob=await res.json();
+    const key=await crypto.subtle.importKey('raw',b64urlToBytes(keyStr),{name:'AES-GCM'},false,['decrypt']);
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64urlToBytes(blob.iv)},key,b64urlToBytes(blob.data));
+    const data=JSON.parse(new TextDecoder().decode(plain));
+    state.health=data;state.stepsLog=state.stepsLog||{};
+    (data.days||[]).forEach(d=>{if(d.steps!=null)state.stepsLog[d.date]=d.steps;});
+    const weighed=(data.days||[]).filter(d=>d.weightKg);
+    if(weighed.length){const latest=weighed[weighed.length-1];
+      if(Math.abs((state.macros.cw||0)-latest.weightKg)>=0.1){state.macros.cw=latest.weightKg;}}
+    save();renderHealth();renderActivity();renderMacros();
+    if(manual)toast('❤️ Health data synced — steps, sleep'+(weighed.length?', weight':'')+' updated.');
+  }catch(e){console.warn('health sync',e);if(manual)toast('Health sync failed: '+e.message);}
+}
+function renderHealth(){
+  const box=$('healthSyncBox');if(!box)return;
+  const keyStr=localStorage.getItem('apt_health_key');
+  const pill=$('healthSyncPill');
+  if(!keyStr){
+    if(pill)pill.textContent='Not connected';
+    box.innerHTML=`<p class="muted">Connects Samsung Health / Google Health steps, sleep, heart rate and Feel Fit body metrics (via Health Connect) into this app automatically on every open. Data is end-to-end encrypted — only this device can read it.</p>
+      <div class="grid2"><label class="field"><span>Sync key (from Bujji's setup link)</span><input id="healthKeyInput" type="text" placeholder="Paste sync key"></label>
+      <label class="field"><span>&nbsp;</span><button class="btn primary" type="button" onclick="saveHealthKey()">Connect health sync</button></label></div>`;
+    return;
+  }
+  const h=state.health;
+  if(pill)pill.textContent=h?'Synced '+new Date(h.syncedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Connected';
+  if(!h){box.innerHTML='<p class="muted">Connected. Fetching your latest health data…</p>';return;}
+  const days=h.days||[],sleep=h.sleep||[];
+  const last7=days.slice(-7);
+  const avgSteps=last7.length?Math.round(last7.reduce((a,d)=>a+(d.steps||0),0)/last7.length):0;
+  const lastSleep=sleep[sleep.length-1];
+  const avgSleep=sleep.length?(sleep.slice(-7).reduce((a,x)=>a+x.hours,0)/Math.min(7,sleep.length)).toFixed(1):null;
+  const rhr=[...days].reverse().find(d=>d.restingHr);
+  const weighed=days.filter(d=>d.weightKg);const lw=weighed[weighed.length-1];
+  const fat=days.filter(d=>d.bodyFatPct);const lf=fat[fat.length-1];
+  const stat=(l,v)=>`<div class="stat"><span>${l}</span><strong>${v}</strong></div>`;
+  box.innerHTML=`<div class="summary-grid">
+    ${stat('Avg steps (7d)',avgSteps.toLocaleString())}
+    ${stat('Sleep last night',lastSleep?lastSleep.hours+' h':'—')}
+    ${stat('Avg sleep (7d)',avgSleep?avgSleep+' h':'—')}
+    ${stat('Resting heart rate',rhr?rhr.restingHr+' bpm':'—')}
+    ${lw?stat('Weight (Feel Fit)',lw.weightKg+' kg'):stat('Weight','Awaiting Feel Fit sync')}
+    ${lf?stat('Body fat',lf.bodyFatPct+'%'):''}
+    ${lw&&lw.leanMassKg?stat('Lean mass',lw.leanMassKg+' kg'):''}
+    ${lw&&lw.bmi?stat('BMI',lw.bmi):''}
+    </div>
+    <p class="muted">Source: ${esc(h.source||'Health Connect')} · auto-updates on open${lw?' · macros current weight follows your latest weigh-in':''}. ${!lw?'Enable Feel Fit → Health Connect sync to see weight & body metrics here.':''}</p>
+    <button class="btn" type="button" onclick="healthSyncNow(true)">↻ Sync now</button>
+    <button class="btn" type="button" onclick="disconnectHealth()">Disconnect</button>`;
+}
+window.saveHealthKey=function(){
+  const v=($('healthKeyInput')?.value||'').trim();if(!v){toast('Paste the sync key first.');return;}
+  localStorage.setItem('apt_health_key',v);toast('❤️ Health sync connected.');healthSyncNow(true);};
+window.disconnectHealth=function(){localStorage.removeItem('apt_health_key');state.health=null;save();renderHealth();toast('Health sync disconnected on this device.');};
+window.healthSyncNow=healthSyncNow;
+
 function renderProgress(){
+  renderHealth();
   renderActivity();
   const h=state.history;
   const now=new Date();const weekAgo=new Date(now-7*864e5),monthAgo=new Date(now-30*864e5);
@@ -1030,10 +1096,13 @@ function init(){
   let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').classList.remove('hidden');});
   $('installBtn').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').classList.add('hidden');}};
   if('serviceWorker' in navigator)navigator.serviceWorker.register('service-worker.js',{updateViaCache:'none'}).then(r=>r.update()).catch(e=>console.warn('SW',e));if(false)navigator.serviceWorker.register('service-worker.js').catch(e=>console.warn('SW',e));
+  const hk=new URLSearchParams(location.hash.slice(1)).get('healthkey');
+  if(hk){localStorage.setItem('apt_health_key',hk);history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>toast('❤️ Health sync connected — your steps, sleep and body metrics will auto-update.'),600);}
   if(state.profile)setupWarnings(state.profile);
   renderAll();
   runAcceptanceTests();
   renderAll(); // restore UI after tests touched state
   window.__aptReady=true;
+  healthSyncNow(false);
 }
 document.addEventListener('DOMContentLoaded',init);
