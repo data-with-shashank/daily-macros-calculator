@@ -485,12 +485,12 @@ function bodyMapSVG(cov){
   const setsFor=slug=>{const ids=MAP[slug];if(!ids)return null;
     return Math.max(...ids.map(id=>cov[id]?.total||0));};
   const labelFor=slug=>{const ids=MAP[slug];if(!ids)return slug;
-    return ids.map(id=>`${MUSCLES[id]}: ${cov[id]?.total||0} sets`).join(' · ');};
+    return ids.map(id=>`${MUSCLES[id]||id}: ${cov[id]?.total||0} sets`).join(' · ');};
   const fill=slug=>{
     if(slug==='head'||slug==='knees')return '#d9c6b4';
     const t=setsFor(slug);if(t===null)return '#d9c6b4';
     if(t===0)return '#cbb9a8';          // untrained — pale
-    if(t<6)return '#f2b880';            // low — light amber
+    if(t<6)return '#f59e0b';            // low — light amber
     if(t<=14)return '#e76f51';          // trained — muscle red
     if(t<=22)return '#c1443c';          // high — deep red
     return '#7f1d2d';                   // very high — dark red
