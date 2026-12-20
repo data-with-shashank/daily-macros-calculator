@@ -286,14 +286,24 @@ function poseFamily(ex){
   if(ex.pattern==='carry')return'carry';
   return'arm';
 }
+const IMG_BASE='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
+const ACTIVITY_ICONS={'tennis':'🎾','pickleball':'🏓','badminton':'🏸','table-tennis':'🏓','basketball':'🏀','soccer':'⚽','volleyball':'🏐','beach-volleyball':'🏖️','cricket':'🏏','golf':'⛳','disc-golf':'🥏','skiing':'⛷️','snowboarding':'🏂','surfing':'🏄','martial-arts':'🥋','boxing':'🥊','dance-fitness':'💃','kayaking':'🛶','stand-up-paddleboarding':'🏄','bouldering':'🧗','swimming':'🏊','trekking-hiking':'🥾','rucking':'🎒','easy-walking':'🚶','brisk-walking':'🚶','burpees':'🔥','jumping-jacks':'⭐'};
+function exIcon(ex){return ACTIVITY_ICONS[ex.id]||({outdoor:'🌳',yoga:'🧘',mobility:'🤸',cardio:'❤️',core:'🎯',strength:'🏋️'}[ex.category]||'🏋️');}
+function exThumb(ex,size=54){
+  const imgs=(window.EXERCISE_IMAGES||{})[ex.id];
+  if(imgs&&imgs.length)return `<img src="${IMG_BASE}${imgs[0]}" alt="${esc(ex.name)}" loading="lazy" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:10px;flex:none" onerror="this.outerHTML='<span style=&quot;font-size:${Math.round(size*0.62)}px&quot;>${exIcon(ex)}</span>'">`;
+  return `<span style="font-size:${Math.round(size*0.62)}px;line-height:1" aria-hidden="true">${exIcon(ex)}</span>`;
+}
 function visualHTML(ex){
-  const p=POSES[poseFamily(ex)];
-  const fig=(d,title)=>`<figure><svg width="130" height="122" viewBox="0 0 130 122" role="img" aria-label="${esc(ex.name)} ${title}">
-    <circle cx="${d.startsWith('M18')?24:58}" cy="${d.startsWith('M18')?84:20}" r="9" fill="none" stroke="var(--teal)" stroke-width="4"/>
-    <path d="${d}" fill="none" stroke="var(--text)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="8" y1="112" x2="122" y2="112" stroke="var(--line)" stroke-width="3"/></svg><figcaption>${title}</figcaption></figure>`;
-  return `<div class="visual">${fig(p.b,'BEGIN POSITION')}<div class="arrow">→</div>${fig(p.e,'END POSITION')}</div>
-  <p class="muted" style="text-align:center"><b>Movement:</b> ${esc(ex.movement)}<br><em>${esc(p.label)}</em></p>`;
+  const imgs=(window.EXERCISE_IMAGES||{})[ex.id];
+  const video=`<p style="text-align:center"><a class="btn small primary" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent('how to do '+ex.name+' proper form')}">▶ Watch form videos</a></p>`;
+  if(imgs&&imgs.length){
+    const fig=(src,title)=>`<figure style="margin:0;flex:1"><img src="${IMG_BASE}${src}" alt="${esc(ex.name)} — ${title.toLowerCase()}" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:12px" onerror="this.parentElement.style.display='none'"><figcaption style="text-align:center;font-weight:700;margin-top:6px">${title}</figcaption></figure>`;
+    return `<div style="display:flex;gap:10px;align-items:flex-start">${fig(imgs[0],'BEGIN POSITION')}<div class="arrow" style="padding-top:95px">→</div>${fig(imgs[1]||imgs[0],'END POSITION')}</div>
+    <p class="muted" style="text-align:center"><b>Movement:</b> ${esc(ex.movement)}</p>${video}`;
+  }
+  return `<div style="text-align:center;padding:18px 0 6px"><div style="font-size:84px;line-height:1">${exIcon(ex)}</div>
+  <p class="muted"><b>Movement:</b> ${esc(ex.movement)}</p></div>${video}`;
 }
 function exerciseDetailHTML(ex){
   return `<h2>${esc(ex.name)} ${state.favorites.includes(ex.id)?'★':''}</h2>
@@ -386,7 +396,7 @@ function renderPlan(){
     <button class="btn small" onclick="missedWorkout(${di})">Missed it?</button></div></div>
     ${day.exercises.map((item,ei)=>{const ex=exById(item.exId);if(!ex)return'';return `
     <div class="ex-row" draggable="true" data-day="${di}" data-idx="${ei}">
-      <div class="drag" title="Drag to reorder">⠿</div>
+      <div class="drag" title="Drag to reorder">⠿</div>${exThumb(ex,54)}
       <div><span class="ex-name" onclick="openExercise('${ex.id}')">${esc(ex.name)}</span>
         <div class="ex-meta">${ex.primary.map(m=>`<span class="tag">${MUSCLES[m]||m}</span>`).join('')}<span class="tag equip">${esc(equipLabel(ex))}</span> ${esc(ex.difficulty)}${(item.caution&&item.caution.length)?` <span class="tag" title="Use a pain-free range, lighter load, controlled tempo">⚠ modify for ${item.caution.join(', ')}</span>`:''}</div></div>
       <div class="ex-controls">
@@ -458,7 +468,7 @@ function renderLibrary(){
     (!muscle||e.primary.includes(muscle))&&(!cat||e.category===cat)&&
     (!$('libMineOnly').checked||equipOK(e))&&(!$('libFavOnly').checked||state.favorites.includes(e.id)));
   $('libCount').textContent=list.length+' exercises';
-  $('libGrid').innerHTML=list.map(e=>`<div class="lib-card" onclick="openExercise('${e.id}')"><b>${esc(e.name)} ${state.favorites.includes(e.id)?'★':''}</b>
+  $('libGrid').innerHTML=list.map(e=>`<div class="lib-card" onclick="openExercise('${e.id}')">${exThumb(e,64)}<br><b>${esc(e.name)} ${state.favorites.includes(e.id)?'★':''}</b>
    ${e.primary.map(m=>`<span class="tag">${MUSCLES[m]||m}</span>`).join('')}<span class="tag equip">${esc(equipLabel(e))}</span>
    <div class="ex-meta">${e.category} · ${e.difficulty} · ${esc(e.pattern)}</div></div>`).join('')||'<p class="muted">No exercises match. Try clearing filters or adding equipment.</p>';
 }
@@ -843,7 +853,7 @@ function runAcceptanceTests(){
     T('T7 Double progression advice',/add the smallest step/i.test(progressionAdvice('machine-chest-press','8–12')));
     // T8 visual trainer
     const html=exerciseDetailHTML(exById('machine-chest-press'));
-    T('T8 Visual trainer begin/end',html.includes('BEGIN POSITION')&&html.includes('END POSITION')&&html.includes(exById('machine-chest-press').movement.slice(0,20)));
+    T('T8 Visual trainer photos begin/end',html.includes('BEGIN POSITION')&&html.includes('END POSITION')&&html.includes('<img')&&html.includes('Watch form videos'));
     // T9 home<->gym switch preserves preferences
     const prof={...base,avoid:'burpees',preferred:'goblet squat'};
     state.equipment=[];const homePlan=generatePlan(prof);
