@@ -487,23 +487,50 @@ function bodyMapSVG(cov){
   const labelFor=slug=>{const ids=MAP[slug];if(!ids)return slug;
     return ids.map(id=>`${MUSCLES[id]||id}: ${cov[id]?.total||0} sets`).join(' · ');};
   const fill=slug=>{
-    if(slug==='head'||slug==='knees')return '#d9c6b4';
-    const t=setsFor(slug);if(t===null)return '#d9c6b4';
-    if(t===0)return '#cbb9a8';          // untrained — pale
-    if(t<6)return '#f59e0b';            // low — light amber
-    if(t<=14)return '#e76f51';          // trained — muscle red
-    if(t<=22)return '#c1443c';          // high — deep red
-    return '#7f1d2d';                   // very high — dark red
+    if(slug==='head'||slug==='knees')return '#e5e7eb';
+    const t=setsFor(slug);if(t===null)return '#e5e7eb';
+    if(t===0)return '#d1d5db';          // untrained — grey
+    if(t<6)return '#fbbf24';            // low — amber
+    if(t<=14)return '#14b8a6';          // trained — teal
+    if(t<=22)return '#f97316';          // high — orange
+    return '#ef4444';                   // very high — red
   };
   const figure=(view,label)=>{
     const parts=((window.ANATOMY||{})[view]||[]).map(part=>
-      part.points.map(pts=>`<polygon points="${pts}" fill="${fill(part.muscle)}" stroke="rgba(255,255,255,.65)" stroke-width="5" stroke-linejoin="round"><title>${esc(labelFor(part.muscle))}</title></polygon>`).join('')
+      part.points.map(pts=>`<polygon points="${pts}" data-slug="${part.muscle}" fill="${fill(part.muscle)}" stroke="rgba(255,255,255,.8)" stroke-width="5" stroke-linejoin="round" style="cursor:pointer" onclick="muscleTap('${part.muscle}',this)"><title>${esc(labelFor(part.muscle))}</title></polygon>`).join('')
     ).join('');
     return `<figure style="margin:0;text-align:center"><svg width="168" height="336" viewBox="0 0 1000 2000" role="img" aria-label="Human muscle anatomy, ${label.toLowerCase()} view">${parts}</svg><figcaption style="font-weight:700;letter-spacing:.08em">${label}</figcaption></figure>`;
   };
   return `<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">${figure('front','FRONT')}${figure('back','BACK')}</div>
-   <p class="muted" style="text-align:center">Pale = untrained · Amber = low (&lt;6 sets) · Red = trained · Deep red = high · Dark = very high (&gt;22)<br>Tap/hover a muscle for its weekly sets. Detail per muscle below.</p>`;
+   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:12px;margin-top:8px">
+     ${[['#d1d5db','Untrained'],['#fbbf24','Low <6'],['#14b8a6','Trained 6–14'],['#f97316','High 15–22'],['#ef4444','Very high >22']].map(([c,l])=>`<span><span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${c};vertical-align:-2px"></span> ${l}</span>`).join('')}
+   </div>
+   <p class="muted" style="text-align:center">👆 Tap any muscle to see its weekly sets and exercises.</p>
+   <div id="muscleInfo"></div>`;
 }
+const ANATOMY_MAP={'chest':['chest-upper','chest-mid','chest-lower'],'abs':['upper-abs','lower-abs','deep-core'],
+ 'obliques':['obliques'],'biceps':['biceps'],'triceps':['triceps'],'forearm':['forearms'],
+ 'front-deltoids':['front-delts','side-delts'],'back-deltoids':['rear-delts'],'neck':['neck'],
+ 'trapezius':['traps'],'upper-back':['lats','mid-back'],'lower-back':['lower-back'],
+ 'gluteal':['glutes'],'hamstring':['hamstrings'],'quadriceps':['quads'],'calves':['calves'],
+ 'left-soleus':['calves'],'right-soleus':['calves'],'abductors':['hip-abductors'],'adductor':['hip-adductors']};
+window.muscleTap=(slug,el)=>{
+  document.querySelectorAll('#bodyMap polygon').forEach(pg=>{
+    const sel=pg.dataset.slug===slug;
+    pg.setAttribute('stroke',sel?'#111827':'rgba(255,255,255,.8)');
+    pg.setAttribute('stroke-width',sel?'14':'5');});
+  const ids=ANATOMY_MAP[slug];
+  const box=$('muscleInfo');if(!box)return;
+  if(!ids){box.innerHTML=`<div class="alert info">${slug==='head'?'Head':'Knees'} — not a trained muscle group.</div>`;return;}
+  const cov=coverage();
+  box.innerHTML=ids.map(id=>{const v=cov[id];
+    return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0">
+      <b>${MUSCLES[id]||id}</b> — ${v.total} sets/week (${v.direct} direct + ${v.indirect} indirect) · ${v.frequency} session(s)
+      ${v.exercises.length?v.exercises.map(e=>`<div class="history-item"><span>${esc(e.ex.name)} · ${esc(e.day)}</span><span>${e.sets} sets · ${e.kind}</span></div>`).join(''):'<div class="muted">Not trained yet this week.</div>'}
+    </div>`;}).join('');
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+
 function renderCoverage(){
   const cov=coverage();
   $('bodyMap').innerHTML=bodyMapSVG(cov);
