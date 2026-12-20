@@ -11,6 +11,7 @@ Live: https://data-with-shashank.github.io/personalized-workout-planner/
 - **Pick & choose:** replace (same muscle/pattern, equipment-filtered), add, remove (with coverage impact warning), reorder (drag or ↑↓), edit sets/reps/rest — only the touched exercise changes.
 - **Muscle coverage analyzer:** front/back body map + weekly direct/indirect sets, frequency, under/over-volume flags, click-a-muscle drill-down.
 - **Workout player:** start/pause/resume/finish, per-set weight/reps/RPE logging, rest timer, next-exercise preview, pain guidance.
+- **Steps & outdoor tracking:** daily steps vs macro step target with 7-day chart, outdoor/sports activity log (duration, distance, intensity, estimated calories), and optional GPS session recorder (summary only, no route stored). Web apps cannot read phone pedometers/Apple/Google Health directly, so steps are a quick manual entry.
 - **Progressive overload:** last-performance recall, double-progression advice, PR detection, volume + strength charts, consistency.
 - **Adaptive scheduling:** missed workout → move to recovery-safe rest day / shift week / skip cleanly. Never double up.
 - **AI coach (on-device, rule-based):** answers from your actual plan, coverage, equipment and history — volume, shortening sessions, missed workouts, core, home↔gym, progression, cardio, nutrition, pain.

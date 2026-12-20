@@ -58,7 +58,7 @@ const SPLIT_OVERRIDES = {
 // ---------- State ----------
 const LS_KEY='apt_state_v3';
 let state = loadState();
-function defaultState(){return {profile:null,equipment:[],targets:[],limitations:[],plan:null,originalPlan:null,programs:[],history:[],favorites:[],custom:[],adjustments:[],macros:{mode:'fatLoss',cw:80,gw:68,height:175,age:32,sex:'male'},coach:[]};}
+function defaultState(){return {profile:null,equipment:[],targets:[],limitations:[],plan:null,originalPlan:null,programs:[],history:[],favorites:[],custom:[],adjustments:[],macros:{mode:'fatLoss',cw:80,gw:68,height:175,age:32,sex:'male'},coach:[],activities:[],stepsLog:{}};}
 function loadState(){try{return Object.assign(defaultState(),JSON.parse(localStorage.getItem(LS_KEY)||'{}'));}catch{return defaultState();}}
 function save(){localStorage.setItem(LS_KEY,JSON.stringify(state));}
 const allExercises=()=>[...(window.EXERCISE_DB||[]),...state.custom];
@@ -591,7 +591,58 @@ window.applyMissed=(di,action,target)=>{
 };
 
 // ---------- Progress ----------
+
+// ---------- Steps & outdoor activity tracking ----------
+function todayKey(d=new Date()){return d.toISOString().slice(0,10);}
+function stepTarget(){try{return calcMacros(state.macros,MACRO_MODES[state.macros.mode]).steps;}catch{return 10000;}}
+const METS={'easy-walking':3.0,'brisk-walking':4.3,'trekking-hiking':6.0,'trail-running':9.0,'rucking':5.3,'outdoor-cycling':7.5,'mountain-biking':8.5,'swimming':7.0,'kayaking':5.0,'stand-up-paddleboarding':5.0,'surfing':5.0,'rock-climbing':7.5,'bouldering':6.5,'tennis':7.3,'pickleball':5.5,'badminton':6.5,'table-tennis':4.0,'basketball':7.5,'soccer':8.5,'volleyball':4.5,'beach-volleyball':6.0,'cricket':5.0,'golf':4.3,'disc-golf':3.5,'roller-skating':7.0,'ice-skating':7.0,'skiing':7.0,'snowboarding':6.0,'martial-arts':8.0,'boxing':8.0,'dance-fitness':6.5,'jump-rope':10.0,'stair-climbing-outdoor':8.0};
+function activityCalories(exId,durationMin,intensity){
+  const met=(METS[exId]||6)*(intensity==='light'?0.75:intensity==='hard'?1.25:1);
+  const kg=state.profile?.weight||state.macros.cw||80;
+  return Math.round(met*kg*(durationMin/60));
+}
+function logActivity(exId,durationMin,distanceKm,intensity,source){
+  const ex=exById(exId);if(!ex||!(durationMin>0))return null;
+  const entry={id:uid(),date:new Date().toISOString(),exId,name:ex.name,durationMin:Math.round(durationMin),
+    distanceKm:distanceKm?Math.round(distanceKm*100)/100:null,intensity:intensity||'moderate',
+    calories:activityCalories(exId,durationMin,intensity),source:source||'manual'};
+  state.activities=state.activities||[];state.activities.push(entry);save();renderProgress();
+  return entry;
+}
+window.deleteActivity=function(id){state.activities=(state.activities||[]).filter(a=>a.id!==id);save();renderProgress();toast('Activity removed.');};
+let gpsSession=null;
+function haversineKm(a,b){const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLon=(b.lon-a.lon)*Math.PI/180;
+  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));}
+function renderActivity(){
+  if(!$('stepsSummary'))return;
+  state.activities=state.activities||[];state.stepsLog=state.stepsLog||{};
+  const target=stepTarget(),today=state.stepsLog[todayKey()]||0;
+  const pct=clamp(Math.round(today/target*100),0,100);
+  const weekActs=state.activities.filter(a=>new Date(a.date)>=new Date(Date.now()-7*864e5));
+  const wkMin=weekActs.reduce((a,x)=>a+x.durationMin,0),wkKm=weekActs.reduce((a,x)=>a+(x.distanceKm||0),0),
+        wkCal=weekActs.reduce((a,x)=>a+(x.calories||0),0);
+  $('stepsSummary').innerHTML=`<div class="summary-grid">
+    <div class="stat"><span>Steps today</span><strong>${today.toLocaleString()} / ${target.toLocaleString()}</strong></div>
+    <div class="stat"><span>Step goal</span><strong>${pct}%</strong></div>
+    <div class="stat"><span>Outdoor (7 days)</span><strong>${weekActs.length} sessions · ${wkMin} min</strong></div>
+    <div class="stat"><span>Distance / calories (7d)</span><strong>${wkKm.toFixed(1)} km · ~${wkCal} kcal</strong></div></div>
+    <div style="height:10px;background:var(--surface2,#ddd);border-radius:6px;overflow:hidden;margin:8px 0"><div style="height:100%;width:${pct}%;background:var(--accent,#0d9488)"></div></div>
+    <p class="muted">${today>=target?'🎉 Step goal reached — excellent.':today?`${(target-today).toLocaleString()} steps to go. A ${Math.max(5,Math.round((target-today)/100))}-minute walk gets you there.`:'Log today\'s steps from your phone/watch health app. A web app cannot read your pedometer directly, so this is a 5-second manual entry.'}</p>`;
+  const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5);return{label:d.toLocaleDateString(undefined,{weekday:'short'}),steps:state.stepsLog[todayKey(d)]||0};});
+  $('stepsChart').innerHTML=`<div class="bars">${days.map(d=>`<div class="bar-wrap"><div>${d.steps?Math.round(d.steps/100)/10+'k':''}</div><div class="bar" style="height:${clamp(d.steps/target*95,d.steps?4:2,95)}px"></div><div>${d.label}</div></div>`).join('')}</div>`;
+  const sel=$('actType');const cur=sel.value;
+  const opts=allExercises().filter(e=>['outdoor','cardio'].includes(e.category));
+  sel.innerHTML=opts.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');
+  if(opts.some(e=>e.id===cur))sel.value=cur;
+  $('activityList').innerHTML=state.activities.slice().reverse().slice(0,20).map(a=>
+    `<div class="history-item"><span><b>${esc(a.name)}</b> · ${new Date(a.date).toLocaleDateString()}<br>${a.durationMin} min${a.distanceKm?` · ${a.distanceKm} km`:''} · ${a.intensity} · ~${a.calories} kcal${a.source==='gps'?' · GPS':''}</span>
+     <button class="btn small" onclick="deleteActivity('${a.id}')">Delete</button></div>`).join('')
+    ||'<p class="muted">No outdoor activities logged yet. Walk, ride, trek, swim, play — log it here and it counts toward your week.</p>';
+}
+
 function renderProgress(){
+  renderActivity();
   const h=state.history;
   const now=new Date();const weekAgo=new Date(now-7*864e5),monthAgo=new Date(now-30*864e5);
   const planned=state.plan?.days.length||3;
@@ -645,6 +696,8 @@ function coachAnswer(qRaw){
   const q=qRaw.toLowerCase();const plan=state.plan;const cov=coverage();const p=state.profile||readProfile();
   const topMuscles=Object.values(cov).sort((a,b)=>b.total-a.total).slice(0,3).map(v=>`${MUSCLES[v.muscle]} ${v.total}`).join(', ');
   const lowMuscles=Object.values(cov).filter(v=>v.total>0&&v.total<4).map(v=>MUSCLES[v.muscle]);
+  if(/step|walk|outdoor|cycl|trek|hik|activit|gps|distance/.test(q)){const t=stepTarget();const today=(state.stepsLog||{})[todayKey()]||0;const wk=(state.activities||[]).filter(a=>new Date(a.date)>=new Date(Date.now()-7*864e5));
+    return `Steps today: ${today.toLocaleString()} of ${t.toLocaleString()} (${today>=t?'goal reached 🎉':(t-today).toLocaleString()+' to go — about a '+Math.max(5,Math.round((t-today)/100))+'-minute walk'}). Outdoor this week: ${wk.length} session(s), ${wk.reduce((a,x)=>a+x.durationMin,0)} minutes, ${wk.reduce((a,x)=>a+(x.distanceKm||0),0).toFixed(1)} km. Log steps and activities in Progress → Steps & outdoor activity; the GPS session button measures walks/rides/treks while the page stays open. Note: a web app cannot read your phone pedometer or Apple/Google Health directly, so steps are a quick manual entry from your health app.`;}
   if(/pain|hurt|injur/.test(q))return 'Stop the movement that causes sharp pain — that is never something to push through. Swap it (Replace button) for a pain-free alternative hitting the same muscle, reduce load/range, and if pain persists, recurs, or followed an injury, see a clinician/physio. Tell me which exercise and where it hurts and I will suggest swaps.';
   if(/short|time|busy|quick/.test(q)){
     const day=plan?.days[0];
@@ -718,7 +771,7 @@ function renderMacros(){
 
 // ---------- Acceptance tests (spec §24) ----------
 function runAcceptanceTests(){
-  const snap=JSON.stringify({equipment:state.equipment,limitations:state.limitations,targets:state.targets,plan:state.plan,history:state.history,profile:state.profile});
+  const snap=JSON.stringify({equipment:state.equipment,limitations:state.limitations,targets:state.targets,plan:state.plan,history:state.history,profile:state.profile,activities:state.activities,stepsLog:state.stepsLog});
   const results=[];const T=(name,pass,detail='')=>results.push({name,pass:!!pass,detail});
   const base={name:'Test',age:32,sex:'male',height:175,weight:80,goalWeight:75,goal:'general',experience:'beginner',environment:'home',days:3,duration:52,split:'auto',core:'integrated',cardio:'walking',intensity:'moderate',avoid:'',preferred:'',medical:false};
   try{
@@ -771,6 +824,11 @@ function runAcceptanceTests(){
     state.plan=gymPlan;save();
     const reloaded=JSON.parse(localStorage.getItem(LS_KEY));
     T('T10 Persistence round-trip',reloaded.plan.id===gymPlan.id&&Array.isArray(reloaded.history));
+    // T11 steps + outdoor activity tracking
+    state.activities=[];state.stepsLog={};state.stepsLog[todayKey()]=8500;
+    const act=logActivity('trekking-hiking',60,4.2,'moderate','manual');
+    T('T11 Steps & outdoor activity log',!!act&&act.calories>200&&state.activities.length===1&&state.stepsLog[todayKey()]===8500&&stepTarget()>0,act?act.name+' ~'+act.calories+'kcal':'');
+    state.activities=[];state.stepsLog={};
     // Macros references
     const m1=calcMacros({cw:80,gw:68,sex:'male'},MACRO_MODES.fatLoss);
     const m2=calcMacros({cw:80,gw:80,sex:'male'},MACRO_MODES.maintenance);
@@ -860,13 +918,40 @@ function init(){
     if(b.dataset.mmode==='fatLoss'&&state.macros.gw>state.macros.cw)state.macros.gw=Math.max(35,state.macros.cw-5);
     save();renderMacros();});
   [['mCw','cw'],['mGw','gw'],['mHeight','height']].forEach(([id,key])=>$(id).addEventListener('input',e=>{state.macros[key]=+e.target.value||state.macros[key];save();renderMacros();}));
+
+  $('stepsSaveBtn').onclick=()=>{const v=+$('stepsInput').value;if(!(v>=0&&v<=100000))return toast('Enter steps between 0 and 100,000.');
+    state.stepsLog=state.stepsLog||{};state.stepsLog[todayKey()]=Math.round(v);save();renderProgress();
+    toast(v>=stepTarget()?'🎉 Step goal reached!':'Steps saved.');};
+  $('actSaveBtn').onclick=()=>{const e=logActivity($('actType').value,+$('actDuration').value,+$('actDistance').value||null,$('actIntensity').value,'manual');
+    toast(e?`Logged ${e.name}: ${e.durationMin} min, ~${e.calories} kcal 💪`:'Enter a duration in minutes.');};
+  $('gpsStartBtn').onclick=()=>{
+    if(!navigator.geolocation)return toast('GPS not available in this browser.');
+    gpsSession={start:Date.now(),distanceKm:0,last:null,watchId:null};
+    $('gpsStartBtn').disabled=true;$('gpsStopBtn').disabled=false;
+    $('gpsStatus').textContent='Recording… keep this page open. Waiting for GPS fix.';
+    gpsSession.watchId=navigator.geolocation.watchPosition(pos=>{
+      const pt={lat:pos.coords.latitude,lon:pos.coords.longitude};
+      if(gpsSession.last&&pos.coords.accuracy<50){const d=haversineKm(gpsSession.last,pt);if(d>0.003&&d<0.5)gpsSession.distanceKm+=d;}
+      gpsSession.last=pt;
+      const mins=Math.round((Date.now()-gpsSession.start)/6000)/10;
+      $('gpsStatus').textContent=`Recording: ${mins} min · ${gpsSession.distanceKm.toFixed(2)} km${gpsSession.distanceKm>0.05?` · pace ${(mins/gpsSession.distanceKm).toFixed(1)} min/km`:''}`;
+    },err=>{$('gpsStatus').textContent='GPS error: '+err.message+' — check location permission.';},
+    {enableHighAccuracy:true,maximumAge:5000,timeout:20000});};
+  $('gpsStopBtn').onclick=()=>{
+    if(!gpsSession)return;
+    if(gpsSession.watchId!=null)navigator.geolocation.clearWatch(gpsSession.watchId);
+    const mins=Math.max(1,Math.round((Date.now()-gpsSession.start)/60000));
+    const e=logActivity($('actType').value,mins,gpsSession.distanceKm||null,$('actIntensity').value,'gps');
+    gpsSession=null;$('gpsStartBtn').disabled=false;$('gpsStopBtn').disabled=true;
+    $('gpsStatus').textContent='Not recording.';
+    toast(e?`GPS session saved: ${e.name}, ${e.durationMin} min, ${e.distanceKm||0} km, ~${e.calories} kcal 🎉`:'Session too short to save.');};
   // theme + install + SW
   const applyTheme=t=>{document.documentElement.dataset.theme=t;$('themeToggle').textContent=t==='dark'?'☀️':'🌙';localStorage.setItem('dmc_theme',t);};
   $('themeToggle').onclick=()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
   applyTheme(localStorage.getItem('dmc_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
   let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').classList.remove('hidden');});
   $('installBtn').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').classList.add('hidden');}};
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('service-worker.js').catch(e=>console.warn('SW',e));
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('service-worker.js',{updateViaCache:'none'}).then(r=>r.update()).catch(e=>console.warn('SW',e));if(false)navigator.serviceWorker.register('service-worker.js').catch(e=>console.warn('SW',e));
   if(state.profile)setupWarnings(state.profile);
   renderAll();
   runAcceptanceTests();

@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
-<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
 <header class="topbar">
@@ -164,6 +164,28 @@
 
   <!-- ============ PROGRESS TAB ============ -->
   <section id="tab-progress" class="tabpane">
+    <div class="card"><div class="card-head"><h2>🚶 Steps &amp; outdoor activity</h2></div>
+      <div id="stepsSummary"></div>
+      <div class="grid2">
+        <label class="field"><span>Today's steps (from your phone/watch)</span><input id="stepsInput" type="number" min="0" max="100000" step="100" placeholder="e.g. 8500"></label>
+        <label class="field"><span>&nbsp;</span><button class="btn primary" id="stepsSaveBtn" type="button">Save steps</button></label>
+      </div>
+      <div id="stepsChart"></div>
+      <h3>Log an outdoor / sports activity</h3>
+      <div class="grid2">
+        <label class="field"><span>Activity</span><select id="actType"></select></label>
+        <label class="field"><span>Duration (minutes)</span><input id="actDuration" type="number" min="1" max="1440" placeholder="45"></label>
+        <label class="field"><span>Distance (km, optional)</span><input id="actDistance" type="number" min="0" step="0.1" placeholder="5.0"></label>
+        <label class="field"><span>Intensity</span><select id="actIntensity"><option value="light">Light</option><option value="moderate" selected>Moderate</option><option value="hard">Hard</option></select></label>
+      </div>
+      <button class="btn primary" id="actSaveBtn" type="button">Log activity</button>
+      <h3>GPS session (walking / running / cycling / trekking)</h3>
+      <p class="muted">Optional. Uses your phone GPS while this page stays open to measure time, distance and pace. Only the summary is saved on your device — no route or location is stored or sent anywhere.</p>
+      <div id="gpsStatus" class="muted">Not recording.</div>
+      <button class="btn" id="gpsStartBtn" type="button">▶ Start GPS session</button>
+      <button class="btn" id="gpsStopBtn" type="button" disabled>⏹ Stop &amp; save</button>
+      <h3>Recent activities</h3><div id="activityList"></div>
+    </div>
     <div class="card"><div class="card-head"><h2>Progress &amp; history</h2></div>
       <div id="progressSummary" class="summary-grid"></div>
       <h3>Weekly training volume (completed sets)</h3><div id="volumeChart"></div>
@@ -227,7 +249,7 @@
 <div id="toast" class="toast hidden"></div>
 
 <footer>AI Personal Trainer PWA — works offline • Installable on iPhone &amp; Android • Your data stays on this device</footer>
-<script src="exercises.js"></script>
-<script src="app.js"></script>
+<script src="exercises.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
