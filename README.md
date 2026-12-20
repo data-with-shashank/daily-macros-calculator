@@ -1,13 +1,13 @@
 # AI Personal Trainer — Personalized Workout Planner & Fitness Coach (PWA v3)
 
 Live: https://data-with-shashank.github.io/personalized-workout-planner/
-(Evolved from the Daily Macros Calculator — macros are now the 🥗 module inside the trainer. Same repo, same URL.)
+(Evolved from the Daily Macros Calculator — macros are now the 🥗 module; cardio includes outdoor cycling, mountain biking, trekking/hiking, trail running and rucking inside the trainer. Same repo, same URL.)
 
 ## What it does
 - **Assessment:** age, sex, height, weight, goal (fat loss / hypertrophy / strength / recomp / general / endurance / flexibility / health), experience, environment (home, gym, cardio, yoga, bodyweight, functional, combination), 2–7 days/week, session duration, split preference, core preference, cardio preference, intensity, limitations, avoid/preferred exercises.
-- **Equipment:** optional multi-select (31 items, gym + home). Skip it and you get a bodyweight plan — equipment is never assumed.
+- **Equipment:** optional multi-select (33 items, gym + home). Skip it and you get a bodyweight plan — equipment is never assumed.
 - **Deterministic programming engine** (not LLM-generated routines): structured exercise database → split templates (Full Body, PPL, Upper/Lower, muscle-group, yoga, cardio) → equipment/limitation/difficulty filtering → validation (push/pull balance, volume, duplication, compatibility).
-- **Exercise library:** 116 exercises (strength, core, cardio, yoga & mobility, incl. a full bodyweight set), searchable/filterable, favourites, custom exercises. Every exercise: primary/secondary muscles, pattern, equipment, difficulty, contraindications, begin → movement → end visual, breathing, cues, common mistakes, safety.
+- **Exercise library:** 121 exercises (strength, core, cardio, yoga & mobility, incl. a full bodyweight set), searchable/filterable, favourites, custom exercises. Every exercise: primary/secondary muscles, pattern, equipment, difficulty, contraindications, begin → movement → end visual, breathing, cues, common mistakes, safety.
 - **Pick & choose:** replace (same muscle/pattern, equipment-filtered), add, remove (with coverage impact warning), reorder (drag or ↑↓), edit sets/reps/rest — only the touched exercise changes.
 - **Muscle coverage analyzer:** front/back body map + weekly direct/indirect sets, frequency, under/over-volume flags, click-a-muscle drill-down.
 - **Workout player:** start/pause/resume/finish, per-set weight/reps/RPE logging, rest timer, next-exercise preview, pain guidance.
@@ -19,7 +19,7 @@ Live: https://data-with-shashank.github.io/personalized-workout-planner/
 - **PWA:** manifest, service worker (`daily-macros-v3` cache), offline, installable iOS/Android, light/dark.
 
 ## Files
-`index.html` · `styles.css` · `app.js` (engine + UI + coach + tests) · `exercises.js` (116-exercise DB) · `manifest.json` · `service-worker.js` · `icons/`
+`index.html` · `styles.css` · `app.js` (engine + UI + coach + tests) · `exercises.js` (121-exercise DB) · `manifest.json` · `service-worker.js` · `icons/`
 
 ## Automated acceptance tests (run on every load, results at page bottom + console)
 T1 beginner home 3d bodyweight · T2 intermediate gym 5d hypertrophy · T3 replace chest press→push-ups isolated · T4 removal recalculates coverage · T5 equipment change flags incompatibility · T6 missed-workout rest-day option · T7 double progression · T8 visual trainer begin/end · T9 home↔gym switch · T10 persistence round-trip · + 3-mode macros references. **11/11 PASS** at release.

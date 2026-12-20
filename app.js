@@ -179,9 +179,10 @@ function generatePlan(profile){
   return{id:uid(),name:`${goalLabel(profile.goal)} · ${profile.days} days · ${envLabel(profile.environment)}`,created:new Date().toISOString(),profileSnapshot:{...profile},days};
 }
 function pickCardio(profile,used,seed){
-  const want={walking:'walk',incline:'incline',running:'run',cycling:'bike',elliptical:'elliptical',stairs:'stair',rowing:'row',hiit:'hiit',miss:'bike'}[profile.cardio]||'walk';
+  const want={walking:['walk'],incline:['incline'],running:['run'],cycling:['outdoor cycling','cycling intervals','stationary bike'],['mountain-biking']:['mountain biking'],trekking:['trekking'],elliptical:['elliptical'],stairs:['stair'],rowing:['row'],hiit:['hiit','burpee'],miss:['bike','outdoor cycling']}[profile.cardio]||['walk'];
   let cands=allExercises().filter(e=>e.category==='cardio'&&equipOK(e)&&!e.contra.some(c=>state.limitations.includes(c)));
-  cands.sort((a,b)=>((b.name.toLowerCase().includes(want)?1:0)-(a.name.toLowerCase().includes(want)?1:0))||((used.has(a.id)?1:0)-(used.has(b.id)?1:0)));
+  const score=e=>want.reduce((acc,w,i)=>acc+(e.name.toLowerCase().includes(w)?(want.length-i):0),0);
+  cands.sort((a,b)=>(score(b)-score(a))||((used.has(a.id)?1:0)-(used.has(b.id)?1:0)));
   return cands[0]||pickByCategory('cardio',used,seed);
 }
 function dayNote(profile,kind){

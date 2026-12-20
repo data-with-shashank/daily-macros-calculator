@@ -1,4 +1,4 @@
-// Structured exercise database — AI Personal Trainer PWA (116 exercises)
+// Structured exercise database — AI Personal Trainer PWA (121 exercises)
 // Muscle, pattern, equipment and limitation vocabularies are controlled lists; validated by acceptance tests.
 window.EXERCISE_DB = [
  {
@@ -4199,7 +4199,7 @@ window.EXERCISE_DB = [
    "Dropping fast",
    "Too much range too soon"
   ],
-  "safety": "Very demanding — start with partial range and few reps; anchor must be immovable.",
+  "safety": "Very demanding \u2014 start with partial range and few reps; anchor must be immovable.",
   "cues": [
    "Straight line knees-to-head",
    "Brake with hamstrings",
@@ -4276,6 +4276,204 @@ window.EXERCISE_DB = [
    "Thumbs to ceiling",
    "Long arms",
    "Pause and squeeze"
+  ]
+ },
+ {
+  "id": "outdoor-cycling",
+  "name": "Outdoor Cycling",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "calves"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bicycle"
+  ],
+  "difficulty": "beginner",
+  "category": "cardio",
+  "contra": [
+   "knee",
+   "lower-back",
+   "neck"
+  ],
+  "begin": "Helmet on, bike checked (brakes, tyres, chain), saddle height set so knee is slightly bent at the bottom of the pedal stroke. Start on a flat, low-traffic route.",
+  "movement": "Pedal at a steady cadence (70\u201390 rpm) in a gear you can sustain. Zone 2: you can speak in short sentences. Build duration before speed; add gentle hills or 1-minute faster efforts only after 2\u20133 comfortable weeks.",
+  "end": "Cool down with 5 minutes easy spinning, then stretch calves, quads and hip flexors.",
+  "breathing": "Rhythmic nasal/mouth breathing matched to effort; exhale longer on climbs.",
+  "mistakes": [
+   "Gear too heavy, grinding slowly",
+   "Saddle too low (knee pain)",
+   "No helmet or lights"
+  ],
+  "safety": "Helmet always. Ride with traffic, use lights/reflectors, carry water, phone and a spare tube or repair kit. Tell someone your route on longer rides.",
+  "cues": [
+   "Smooth circles, not stomps",
+   "Easy gear, fast legs",
+   "Look ahead, relax shoulders"
+  ]
+ },
+ {
+  "id": "mountain-biking",
+  "name": "Mountain Biking",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "calves",
+   "deep-core",
+   "forearms"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "mountain-bike"
+  ],
+  "difficulty": "intermediate",
+  "category": "cardio",
+  "contra": [
+   "knee",
+   "lower-back",
+   "wrist",
+   "shoulder",
+   "balance"
+  ],
+  "begin": "Helmet (and gloves/eye protection), trail-appropriate bike checked, tyres and suspension set for your weight. Start on green/easy singletrack within your skill level.",
+  "movement": "Ride standing with level pedals on descents, weight centred, eyes looking where you want to go \u2014 not at obstacles. Climb seated in an easy gear; walk any section beyond your skill. Progress trail difficulty gradually, one grade at a time.",
+  "end": "Finish with easy flat riding, then mobility for hips, calves and forearms. Check bike for damage after rough rides.",
+  "breathing": "Breathe steadily; exhale through technical sections \u2014 do not hold your breath.",
+  "mistakes": [
+   "Sitting on descents",
+   "Staring at the obstacle",
+   "Riding trails above skill level",
+   "Braking hard with front brake only"
+  ],
+  "safety": "Helmet mandatory; knee/elbow pads recommended on technical trails. Ride within your ability, carry water, tools, phone; tell someone your trail and expected return. Check weather and trail conditions before starting.",
+  "cues": [
+   "Level pedals, heavy feet",
+   "Eyes up, look through turns",
+   "Brake before corners, not in them"
+  ]
+ },
+ {
+  "id": "trekking-hiking",
+  "name": "Trekking / Hiking",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "calves",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "cardio",
+  "contra": [
+   "knee",
+   "hip",
+   "balance"
+  ],
+  "begin": "Supportive footwear with grip, weather-appropriate layers, water (at least 500ml per hour), sun protection, and a route matched to your fitness. Start with 45\u201360 minutes on gentle terrain.",
+  "movement": "Walk at a pace where you can talk in short sentences. Shorten stride uphill, use poles if available to spare knees. Progress by adding 10\u201315 minutes or modest elevation each week, not both at once. For multi-hour treks, eat small snacks hourly.",
+  "end": "Finish with gentle calf/quad stretching and rehydrate. Check feet for blisters after longer treks.",
+  "breathing": "Steady rhythmic breathing; slow down if you cannot speak a short sentence.",
+  "mistakes": [
+   "Too much distance/elevation too soon",
+   "Inadequate water or footwear",
+   "Ignoring weather changes"
+  ],
+  "safety": "Tell someone your route and return time, carry phone/power bank, water, snacks, basic first aid and a light. Turn back early in bad weather or if pain alters your gait. Downhill is hardest on knees \u2014 slow down and zigzag steep sections.",
+  "cues": [
+   "Talk-test pace",
+   "Short steps uphill",
+   "Poles save knees downhill"
+  ]
+ },
+ {
+  "id": "trail-running",
+  "name": "Trail Running",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "calves"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "cardio",
+  "contra": [
+   "knee",
+   "hip",
+   "balance"
+  ],
+  "begin": "Trail shoes with grip, easy familiar trail first. Warm up with 5 minutes brisk walking and leg swings.",
+  "movement": "Run easy on flats, hike steep climbs, stay controlled downhill with short quick steps. Keep most running conversational (Zone 2); add strides on soft flat ground once a week if joints tolerate it.",
+  "end": "Cool down walking 5 minutes, calf and hip mobility.",
+  "breathing": "Relaxed rhythmic breathing; walk whenever you cannot speak in phrases.",
+  "mistakes": [
+   "Racing downhills",
+   "Too much elevation too soon",
+   "Road shoes on muddy trails"
+  ],
+  "safety": "Watch footing, carry water/phone on longer runs, tell someone your route. Stop with sharp joint pain; build weekly volume by no more than ~10%.",
+  "cues": [
+   "Quick light steps",
+   "Hike the steep, run the flat",
+   "Eyes 3\u20135 metres ahead"
+  ]
+ },
+ {
+  "id": "rucking",
+  "name": "Rucking (Weighted Walking)",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "calves",
+   "traps",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "cardio",
+  "contra": [
+   "knee",
+   "lower-back",
+   "shoulder"
+  ],
+  "begin": "Backpack with weight secured high and close to your back. Start with 5\u201310% of body weight on flat ground for 30 minutes.",
+  "movement": "Walk tall at a brisk but conversational pace. Progress duration first, then load in small steps (1\u20132 kg), keeping total load under ~20% of body weight for general fitness.",
+  "end": "Remove pack, stretch calves/hip flexors, rehydrate.",
+  "breathing": "Steady nasal breathing where possible; slow if breathing becomes ragged.",
+  "mistakes": [
+   "Too much load too soon",
+   "Pack hanging low/loose",
+   "Leaning far forward"
+  ],
+  "safety": "Use hip belt if available, good footwear, and stop with back, shoulder or knee pain. Progress gradually \u2014 joints and feet adapt slower than fitness.",
+  "cues": [
+   "Tall posture, ribs down",
+   "Weight high and tight",
+   "Brisk, not rushed"
   ]
  }
 ];
@@ -4434,5 +4632,15 @@ window.EQUIPMENT_CATALOG = [
   "id": "back-extension",
   "label": "Back Extension Machine / Bench",
   "group": "gym"
+ },
+ {
+  "id": "bicycle",
+  "label": "Bicycle (Outdoor)",
+  "group": "home"
+ },
+ {
+  "id": "mountain-bike",
+  "label": "Mountain Bike",
+  "group": "home"
  }
 ];
