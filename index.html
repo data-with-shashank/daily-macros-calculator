@@ -1,182 +1,233 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f766e" />
-  <meta name="description" content="Daily Macros Calculator — Fat Loss, Maintenance & Muscle Gain modes. Daily targets for steps, calories, protein, fat, fiber and carbs." />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Macros" />
-  <title>Daily Macros Calculator — Fat Loss</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f766e" />
+<meta name="description" content="AI Personal Trainer — personalized workout planner, exercise library, muscle coverage, progressive overload, adaptive scheduling and macros." />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Trainer" />
+<title>AI Personal Trainer — Workout Planner</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo">◐</div>
-      <div>
-        <h1>Daily Macros</h1>
-        <p id="brandSubtitle">Fat Loss • Reduce belly fat</p>
+<header class="topbar">
+  <div class="brand"><div class="logo">◐</div><div><h1>AI Personal Trainer</h1><p id="brandSubtitle">Personalized workout planner &amp; coach</p></div></div>
+  <div class="top-actions">
+    <button id="installBtn" class="btn ghost hidden">Install App</button>
+    <button id="themeToggle" class="icon-btn" aria-label="Toggle dark mode">🌙</button>
+  </div>
+</header>
+
+<nav class="tabbar" id="tabbar">
+  <button data-tab="plan" class="tab active">🏋️ Plan</button>
+  <button data-tab="library" class="tab">📚 Library</button>
+  <button data-tab="coverage" class="tab">🧬 Coverage</button>
+  <button data-tab="progress" class="tab">📈 Progress</button>
+  <button data-tab="coach" class="tab">🤖 Coach</button>
+  <button data-tab="macros" class="tab">🥗 Macros</button>
+</nav>
+
+<main class="wrap">
+  <!-- ============ PLAN TAB ============ -->
+  <section id="tab-plan" class="tabpane active">
+    <div class="card" id="setupCard">
+      <div class="card-head"><h2>1 · Your assessment</h2><span class="pill" id="profilePill">Tell me about you</span></div>
+      <div class="grid3">
+        <label class="field"><span>Name (optional)</span><input id="pName" type="text" placeholder="e.g. Alex"></label>
+        <label class="field"><span>Age *</span><input id="pAge" type="number" min="10" max="100" value="32"></label>
+        <label class="field"><span>Sex *</span><select id="pSex"><option value="male">Male</option><option value="female">Female</option></select></label>
+        <label class="field"><span>Height (cm) *</span><input id="pHeight" type="number" min="120" max="230" value="175"></label>
+        <label class="field"><span>Current weight (kg) *</span><input id="pWeight" type="number" min="35" max="250" step="0.1" value="80"></label>
+        <label class="field"><span>Goal weight (kg)</span><input id="pGoalWeight" type="number" min="35" max="250" step="0.1" value="75"></label>
       </div>
-    </div>
-    <div class="top-actions">
-      <button id="installBtn" class="btn ghost hidden">Install App</button>
-      <button id="themeToggle" class="icon-btn" aria-label="Toggle dark mode">🌙</button>
-    </div>
-  </header>
-
-  <main class="layout">
-    <!-- INPUTS -->
-    <section class="card">
-      <div class="card-head">
-        <h2>Your details</h2>
-        <span class="pill" id="modePill">Mode: Fat Loss</span>
+      <div class="grid3">
+        <label class="field"><span>Primary goal *</span><select id="pGoal">
+          <option value="fatLoss">Fat Loss</option><option value="muscleGain">Muscle Gain / Hypertrophy</option>
+          <option value="strength">Strength Development</option><option value="recomp">Body Recomposition</option>
+          <option value="general">General Fitness</option><option value="endurance">Endurance</option>
+          <option value="flexibility">Flexibility &amp; Mobility</option><option value="health">Overall Health</option></select></label>
+        <label class="field"><span>Experience *</span><select id="pExperience">
+          <option value="beginner">Beginner (0–6 months)</option><option value="intermediate">Intermediate (6 mo–2 yrs)</option>
+          <option value="advanced">Advanced (2+ years)</option></select></label>
+        <label class="field"><span>Environment *</span><select id="pEnvironment">
+          <option value="home">Home Workout</option><option value="gym">Commercial Gym</option>
+          <option value="cardio">Cardio Training</option><option value="yoga">Yoga</option>
+          <option value="bodyweight">Bodyweight Training</option><option value="functional">Functional Training</option>
+          <option value="combination">Combination of Multiple Activities</option></select></label>
+        <label class="field"><span>Days per week *</span><select id="pDays">
+          <option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+        <label class="field"><span>Session duration *</span><select id="pDuration">
+          <option value="25">20–30 min</option><option value="38">30–45 min</option><option value="52" selected>45–60 min</option>
+          <option value="68">60–75 min</option><option value="82">75–90 min</option></select></label>
+        <label class="field"><span>Preferred split</span><select id="pSplit">
+          <option value="auto">Auto (coach chooses)</option><option value="fullbody">Full Body</option>
+          <option value="ppl">Push / Pull / Legs</option><option value="upperlower">Upper / Lower</option>
+          <option value="bro">Muscle-group split</option></select></label>
+        <label class="field"><span>Core training</span><select id="pCore">
+          <option value="integrated">Integrated into workout days</option><option value="dedicated">Separate dedicated core day</option>
+          <option value="both">Both</option><option value="none">Minimal core</option></select></label>
+        <label class="field"><span>Cardio preference</span><select id="pCardio">
+          <option value="walking">Walking / LISS</option><option value="incline">Incline Treadmill</option>
+          <option value="running">Running</option><option value="cycling">Cycling</option><option value="elliptical">Elliptical</option>
+          <option value="stairs">Stair Climber</option><option value="rowing">Rowing</option><option value="hiit">HIIT</option>
+          <option value="miss">Moderate-Intensity Continuous</option><option value="none">No added cardio</option></select></label>
+        <label class="field"><span>Intensity</span><select id="pIntensity">
+          <option value="moderate">Moderate</option><option value="light">Light / easy</option><option value="hard">Hard / challenging</option></select></label>
       </div>
 
-      <label class="field">
-        <span>Goal mode *</span>
-        <div class="segmented mode-group" id="modeGroup">
-          <button type="button" data-mode="fatLoss" class="seg mode-seg active">Fat Loss</button>
-          <button type="button" data-mode="maintenance" class="seg mode-seg">Maintenance</button>
-          <button type="button" data-mode="muscleGain" class="seg mode-seg">Muscle Gain</button>
-        </div>
-      </label>
-
-      <label class="field">
-        <span>Name <em>(optional)</em></span>
-        <input id="name" type="text" placeholder="e.g. Alex" autocomplete="name" />
-      </label>
-
+      <div class="field"><span>Limitations / injuries to work around (optional)</span>
+        <div class="chips" id="limitationChips"></div></div>
       <div class="grid2">
-        <label class="field">
-          <span>Current Weight — CW (kg) *</span>
-          <input id="cw" type="number" inputmode="decimal" min="35" max="250" step="0.1" value="80" />
-          <small class="error" id="cwError"></small>
-        </label>
-        <label class="field">
-          <span>Goal Weight — GW (kg) *</span>
-          <input id="gw" type="number" inputmode="decimal" min="35" max="250" step="0.1" value="68" />
-          <small class="error" id="gwError"></small>
-        </label>
+        <label class="field"><span>Exercises to avoid (comma-separated, optional)</span><input id="pAvoid" type="text" placeholder="e.g. burpees, deadlift"></label>
+        <label class="field"><span>Preferred exercises (comma-separated, optional)</span><input id="pPreferred" type="text" placeholder="e.g. dumbbell row, goblet squat"></label>
       </div>
+      <label class="check"><input type="checkbox" id="pMedical"> I am pregnant, under 18, or managing a medical condition (adds safety guidance)</label>
+      <div id="setupWarnings" class="warnings"></div>
+    </div>
 
-      <div class="grid2">
-        <label class="field">
-          <span>Height (cm) *</span>
-          <input id="height" type="number" inputmode="decimal" min="120" max="230" step="1" value="175" />
-          <small class="error" id="heightError"></small>
-        </label>
-        <label class="field">
-          <span>Age *</span>
-          <input id="age" type="number" inputmode="numeric" min="10" max="100" step="1" value="32" />
-          <small class="error" id="ageError"></small>
-        </label>
+    <div class="card">
+      <div class="card-head"><h2>2 · Equipment <em class="muted">(optional — skip = bodyweight)</em></h2>
+        <div><button class="btn small" id="equipAllGym">Select all gym</button> <button class="btn small" id="equipNone">None / bodyweight</button></div></div>
+      <p class="muted" id="equipSummary"></p>
+      <div class="equip-groups">
+        <div><h3>Commercial gym</h3><div class="chips" id="gymEquip"></div></div>
+        <div><h3>Home</h3><div class="chips" id="homeEquip"></div></div>
       </div>
-
-      <label class="field">
-        <span>Sex * <em>(for calorie safety floor)</em></span>
-        <div class="segmented" id="sexGroup">
-          <button type="button" data-sex="female" class="seg">Female</button>
-          <button type="button" data-sex="male" class="seg active">Male</button>
-        </div>
-      </label>
-
-      <div id="warnings" class="warnings"></div>
-
-      <div class="progress-box">
-        <div class="progress-top">
-          <strong id="progressLabel">12.0 kg to lose</strong>
-          <span id="progressPct">15% of current weight</span>
-        </div>
-        <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
-        <p class="muted" id="healthyRangeText"></p>
-      </div>
-
+      <div class="field" style="margin-top:12px"><span>Target muscle groups to emphasise (optional)</span><div class="chips" id="targetChips"></div></div>
       <div class="actions">
-        <button id="saveBtn" class="btn primary">Save to History</button>
-        <button id="resetBtn" class="btn">Reset</button>
+        <button class="btn primary big" id="generateBtn">✨ Generate my plan</button>
+        <button class="btn" id="regenBtn">↻ Regenerate</button>
+        <button class="btn" id="restoreBtn">Restore original</button>
       </div>
-      <p class="hint">Results update instantly as you type. Your last inputs are saved on this device only.</p>
-    </section>
+      <p class="hint">Optional inputs never block generation. Changing equipment later: update the chips, then use “Check equipment” on your plan to swap anything incompatible — your other customisations are preserved.</p>
+    </div>
 
-    <!-- RESULTS -->
-    <section class="card results">
-      <div class="card-head">
-        <h2 id="resultsTitle">Your daily targets</h2>
-        <span class="pill teal" id="testBadge">Test: checking…</span>
+    <div class="card" id="dashboardCard">
+      <div class="card-head"><h2>3 · Your week</h2><span class="pill teal" id="planPill">No plan yet</span></div>
+      <div id="weekCalendar" class="week"></div>
+      <div id="planSummary" class="summary-grid"></div>
+      <div id="planWarnings" class="warnings"></div>
+      <div class="actions">
+        <button class="btn small" id="checkEquipBtn">Check equipment compatibility</button>
+        <button class="btn small" id="saveProgramBtn">Save as program</button>
+        <button class="btn small" id="exportBtn">Export plan (JSON)</button>
+        <button class="btn small" id="printBtn">Print / PDF</button>
       </div>
+      <div id="programList"></div>
+    </div>
 
-      <div class="hero-stats">
-        <div class="hero">
-          <span class="hero-label">Calories</span>
-          <strong><span id="outCalories">1,920</span> <small>kcal</small></strong>
-          <span class="hero-sub" id="calorieNote">CW × 24</span>
-        </div>
-        <div class="hero alt">
-          <span class="hero-label">Steps</span>
-          <strong><span id="outSteps">12,000</span></strong>
-          <span class="hero-sub" id="stepsNote">CW × 150 • walk daily</span>
-        </div>
+    <div id="dayCards"></div>
+  </section>
+
+  <!-- ============ LIBRARY TAB ============ -->
+  <section id="tab-library" class="tabpane">
+    <div class="card">
+      <div class="card-head"><h2>Exercise library</h2><span class="pill" id="libCount"></span></div>
+      <div class="grid3">
+        <label class="field"><span>Search</span><input id="libSearch" type="search" placeholder="e.g. chest press, plank, squat"></label>
+        <label class="field"><span>Muscle</span><select id="libMuscle"><option value="">All muscles</option></select></label>
+        <label class="field"><span>Category</span><select id="libCategory"><option value="">All</option><option value="strength">Strength</option><option value="core">Core</option><option value="cardio">Cardio</option><option value="yoga">Yoga</option><option value="mobility">Mobility</option></select></label>
       </div>
-
-      <div class="chart-row">
-        <div class="donut-wrap">
-          <svg id="donut" width="180" height="180" viewBox="0 0 180 180" aria-label="Macro split chart"></svg>
-          <div class="donut-center"><strong id="donutTotal">1,920</strong><span>kcal</span></div>
-        </div>
-        <div class="legend">
-          <div class="legend-item"><span class="dot protein"></span> Protein <b id="pctProtein">27%</b></div>
-          <div class="legend-item"><span class="dot fat"></span> Fat <b id="pctFat">26%</b></div>
-          <div class="legend-item"><span class="dot carbs"></span> Carbs <b id="pctCarbs">47%</b></div>
-          <div class="legend-item"><span class="dot fiber"></span> Fiber <b>— included in carbs</b></div>
-        </div>
+      <label class="check"><input type="checkbox" id="libMineOnly"> Only exercises I can do with my equipment</label>
+      <label class="check"><input type="checkbox" id="libFavOnly"> Favourites only</label>
+      <div id="libGrid" class="lib-grid"></div>
+    </div>
+    <div class="card">
+      <h2>Add a custom exercise</h2>
+      <div class="grid3">
+        <label class="field"><span>Name *</span><input id="customName" type="text" placeholder="e.g. Landmine Press"></label>
+        <label class="field"><span>Primary muscle</span><select id="customMuscle"></select></label>
+        <label class="field"><span>Equipment</span><select id="customEquip"></select></label>
       </div>
+      <button class="btn primary" id="customAddBtn">Add custom exercise</button>
+    </div>
+  </section>
 
-      <div class="macro-grid">
-        <article class="macro protein-card">
-          <h3>Protein</h3><p class="big"><span id="outProtein">129</span>g</p>
-          <p><span id="kcalProtein">516</span> kcal • <span id="proteinFormula">GW × 1.9</span></p><p class="muted" id="proteinNote">Preserves muscle in a deficit</p>
-        </article>
-        <article class="macro fat-card">
-          <h3>Fat</h3><p class="big"><span id="outFat">56</span>g</p>
-          <p><span id="kcalFat">504</span> kcal • <span id="fatFormula">CW × 0.7</span></p><p class="muted">Hormones &amp; satiety</p>
-        </article>
-        <article class="macro carbs-card">
-          <h3>Carbs</h3><p class="big"><span id="outCarbs">225</span>g</p>
-          <p><span id="kcalCarbs">900</span> kcal • remainder</p><p class="muted">Fuel for training &amp; steps</p>
-        </article>
-        <article class="macro fiber-card">
-          <h3>Fiber</h3><p class="big"><span id="outFiber">26.9</span>g</p>
-          <p>14g per 1,000 kcal</p><p class="muted">Gut health &amp; fullness</p>
-        </article>
+  <!-- ============ COVERAGE TAB ============ -->
+  <section id="tab-coverage" class="tabpane">
+    <div class="card">
+      <div class="card-head"><h2>Muscle coverage analyzer</h2><span class="pill teal">Direct + indirect sets</span></div>
+      <p class="muted">Direct sets count fully for primary muscles; secondary involvement counts as half a set. Click a muscle row to see its exercises. Love handles can't be spot-reduced — waistline change comes from overall fat loss.</p>
+      <div class="coverage-layout">
+        <div id="bodyMap"></div>
+        <div id="coverageTable"></div>
       </div>
+      <div id="coverageWarnings" class="warnings"></div>
+      <div id="coverageDetail"></div>
+    </div>
+  </section>
 
-      <p class="reconcile" id="reconcileLine">✓ Check: 129×4 + 56×9 + 225×4 = 1,920 kcal — matches your calorie target.</p>
+  <!-- ============ PROGRESS TAB ============ -->
+  <section id="tab-progress" class="tabpane">
+    <div class="card"><div class="card-head"><h2>Progress &amp; history</h2></div>
+      <div id="progressSummary" class="summary-grid"></div>
+      <h3>Weekly training volume (completed sets)</h3><div id="volumeChart"></div>
+      <h3>Strength progression</h3>
+      <label class="field"><span>Exercise</span><select id="progExercise"></select></label>
+      <div id="strengthChart"></div>
+      <h3>Personal records</h3><div id="prList"></div>
+      <h3>Workout history</h3><div id="historyList"></div>
+    </div>
+  </section>
 
-      <div class="note" id="modeNote"></div>
-      <div class="note light" id="recalcNote"></div>
-    </section>
+  <!-- ============ COACH TAB ============ -->
+  <section id="tab-coach" class="tabpane">
+    <div class="card">
+      <div class="card-head"><h2>AI fitness coach</h2><span class="pill">Uses your plan &amp; history</span></div>
+      <p class="muted">On-device coach: answers from your actual plan, equipment, coverage and logged history — no data leaves your phone.</p>
+      <div class="chips" id="coachChips"></div>
+      <div id="coachChat" class="chat"></div>
+      <div class="chat-input"><input id="coachInput" type="text" placeholder="Ask: can I make today shorter? am I doing too much volume?">
+      <button class="btn primary" id="coachSend">Ask</button></div>
+    </div>
+  </section>
 
-    <!-- HISTORY + INFO -->
-    <section class="card full">
-      <div class="card-head"><h2>History on this device</h2><button id="clearHistory" class="btn small">Clear history</button></div>
-      <div id="historyList" class="history"><p class="muted">No saved entries yet. Hit “Save to History” to track progress over time.</p></div>
+  <!-- ============ MACROS TAB ============ -->
+  <section id="tab-macros" class="tabpane">
+    <div class="card">
+      <div class="card-head"><h2>Daily macros</h2><span class="pill teal" id="macroBadge">Reference tests…</span></div>
+      <div class="segmented" id="macroModeGroup">
+        <button type="button" data-mmode="fatLoss" class="seg active">Fat Loss</button>
+        <button type="button" data-mmode="maintenance" class="seg">Maintenance</button>
+        <button type="button" data-mmode="muscleGain" class="seg">Muscle Gain</button>
+      </div>
+      <div class="grid3" style="margin-top:14px">
+        <label class="field"><span>Current weight CW (kg)</span><input id="mCw" type="number" min="35" max="250" step="0.1" value="80"></label>
+        <label class="field"><span>Goal weight GW (kg)</span><input id="mGw" type="number" min="35" max="250" step="0.1" value="68"></label>
+        <label class="field"><span>Height (cm)</span><input id="mHeight" type="number" min="120" max="230" value="175"></label>
+      </div>
+      <div id="macroOut" class="summary-grid"></div>
+      <p class="reconcile" id="macroCheck"></p>
+      <div id="macroWarnings" class="warnings"></div>
+      <h3>Fueling your training</h3>
+      <div class="note-grid">
+        <div class="note light"><strong>Protein:</strong> hit the daily target first; spread over 3–5 meals (~0.4 g/kg each) for muscle protein synthesis.</div>
+        <div class="note light"><strong>Pre-workout (1–3 h before):</strong> carbs + moderate protein, low fat/fibre if digestion is sensitive. Hydrate.</div>
+        <div class="note light"><strong>Post-workout:</strong> a normal protein-rich meal within a few hours is enough — no magic 30-minute window.</div>
+        <div class="note light"><strong>Hydration:</strong> roughly 30–40 ml/kg/day, more in heat or long sessions; pale-yellow urine is a good guide.</div>
+        <div class="note light"><strong>Rest days:</strong> keep protein the same; calories can stay at target (simplest) or dip slightly on fat-loss phases.</div>
+        <div class="note light"><strong>Recalculate</strong> every 2–4 weeks as weight changes. These targets never overwrite your workout plan.</div>
+      </div>
+    </div>
+  </section>
 
-      <details class="details">
-        <summary>How the math works</summary>
-        <ul id="formulaList"></ul>
-      </details>
+  <p class="disclaimer"><strong>Disclaimer:</strong> General fitness education only — not medical advice, diagnosis, or treatment. Stop any movement that causes sharp pain. If you are under 18, pregnant, or managing a medical condition or injury, get clearance from a doctor / qualified clinician before training. Warm up 5 minutes (easy cardio + dynamic mobility) and cool down with breathing and gentle stretching.</p>
+  <p class="test-log" id="testLog"></p>
+</main>
 
-      <p class="disclaimer"><strong>Disclaimer:</strong> This calculator provides general guidance only and is not medical advice. If you are pregnant, under 18, or managing a medical condition, please consult a doctor or registered dietitian before following a calorie deficit or surplus.</p>
-      <p class="test-log" id="testLog"></p>
-    </section>
-  </main>
+<!-- Workout player -->
+<div id="player" class="player hidden"></div>
+<!-- Modal -->
+<div id="modal" class="modal hidden"><div class="modal-box"><button class="icon-btn modal-close" id="modalClose" aria-label="Close">✕</button><div id="modalContent"></div></div></div>
+<div id="toast" class="toast hidden"></div>
 
-  <footer>Built as a PWA — works offline • Installable on iPhone &amp; Android • No data leaves your device</footer>
-  <script src="app.js"></script>
+<footer>AI Personal Trainer PWA — works offline • Installable on iPhone &amp; Android • Your data stays on this device</footer>
+<script src="exercises.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
