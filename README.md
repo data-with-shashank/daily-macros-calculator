@@ -1,6 +1,6 @@
 # AI Personal Trainer — Personalized Workout Planner & Fitness Coach (PWA v3)
 
-Live: https://data-with-shashank.github.io/daily-macros-calculator/
+Live: https://data-with-shashank.github.io/personalized-workout-planner/
 (Evolved from the Daily Macros Calculator — macros are now the 🥗 module inside the trainer. Same repo, same URL.)
 
 ## What it does
