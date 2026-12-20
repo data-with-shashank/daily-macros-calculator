@@ -992,5 +992,6 @@ function init(){
   renderAll();
   runAcceptanceTests();
   renderAll(); // restore UI after tests touched state
+  window.__aptReady=true;
 }
 document.addEventListener('DOMContentLoaded',init);
