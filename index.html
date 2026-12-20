@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="Daily Macros Calculator — Fat Loss mode. Accurate daily targets for steps, calories, protein, fat, fiber and carbs." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Macros" />
+  <title>Daily Macros Calculator — Fat Loss</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">◐</div>
+      <div>
+        <h1>Daily Macros</h1>
+        <p>Fat Loss • Reduce belly fat</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="installBtn" class="btn ghost hidden">Install App</button>
+      <button id="themeToggle" class="icon-btn" aria-label="Toggle dark mode">🌙</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- INPUTS -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Your details</h2>
+        <span class="pill">Mode: Fat Loss</span>
+      </div>
+
+      <label class="field">
+        <span>Name <em>(optional)</em></span>
+        <input id="name" type="text" placeholder="e.g. Alex" autocomplete="name" />
+      </label>
+
+      <div class="grid2">
+        <label class="field">
+          <span>Current Weight — CW (kg) *</span>
+          <input id="cw" type="number" inputmode="decimal" min="35" max="250" step="0.1" value="80" />
+          <small class="error" id="cwError"></small>
+        </label>
+        <label class="field">
+          <span>Goal Weight — GW (kg) *</span>
+          <input id="gw" type="number" inputmode="decimal" min="35" max="250" step="0.1" value="68" />
+          <small class="error" id="gwError"></small>
+        </label>
+      </div>
+
+      <div class="grid2">
+        <label class="field">
+          <span>Height (cm) *</span>
+          <input id="height" type="number" inputmode="decimal" min="120" max="230" step="1" value="175" />
+          <small class="error" id="heightError"></small>
+        </label>
+        <label class="field">
+          <span>Age *</span>
+          <input id="age" type="number" inputmode="numeric" min="10" max="100" step="1" value="32" />
+          <small class="error" id="ageError"></small>
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Sex * <em>(for calorie safety floor)</em></span>
+        <div class="segmented" id="sexGroup">
+          <button type="button" data-sex="female" class="seg">Female</button>
+          <button type="button" data-sex="male" class="seg active">Male</button>
+        </div>
+      </label>
+
+      <div id="warnings" class="warnings"></div>
+
+      <div class="progress-box">
+        <div class="progress-top">
+          <strong id="progressLabel">12.0 kg to lose</strong>
+          <span id="progressPct">15% of current weight</span>
+        </div>
+        <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+        <p class="muted" id="healthyRangeText"></p>
+      </div>
+
+      <div class="actions">
+        <button id="saveBtn" class="btn primary">Save to History</button>
+        <button id="resetBtn" class="btn">Reset</button>
+      </div>
+      <p class="hint">Results update instantly as you type. Your last inputs are saved on this device only.</p>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="card results">
+      <div class="card-head">
+        <h2 id="resultsTitle">Your daily targets</h2>
+        <span class="pill teal" id="testBadge">Test: checking…</span>
+      </div>
+
+      <div class="hero-stats">
+        <div class="hero">
+          <span class="hero-label">Calories</span>
+          <strong><span id="outCalories">1,920</span> <small>kcal</small></strong>
+          <span class="hero-sub" id="calorieNote">CW × 24</span>
+        </div>
+        <div class="hero alt">
+          <span class="hero-label">Steps</span>
+          <strong><span id="outSteps">12,000</span></strong>
+          <span class="hero-sub">CW × 150 • walk daily</span>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="donut-wrap">
+          <svg id="donut" width="180" height="180" viewBox="0 0 180 180" aria-label="Macro split chart"></svg>
+          <div class="donut-center"><strong id="donutTotal">1,920</strong><span>kcal</span></div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot protein"></span> Protein <b id="pctProtein">27%</b></div>
+          <div class="legend-item"><span class="dot fat"></span> Fat <b id="pctFat">26%</b></div>
+          <div class="legend-item"><span class="dot carbs"></span> Carbs <b id="pctCarbs">47%</b></div>
+          <div class="legend-item"><span class="dot fiber"></span> Fiber <b>— included in carbs</b></div>
+        </div>
+      </div>
+
+      <div class="macro-grid">
+        <article class="macro protein-card">
+          <h3>Protein</h3><p class="big"><span id="outProtein">129</span>g</p>
+          <p><span id="kcalProtein">516</span> kcal • GW × 1.9</p><p class="muted">Preserves muscle in a deficit</p>
+        </article>
+        <article class="macro fat-card">
+          <h3>Fat</h3><p class="big"><span id="outFat">56</span>g</p>
+          <p><span id="kcalFat">504</span> kcal • CW × 0.7</p><p class="muted">Hormones &amp; satiety</p>
+        </article>
+        <article class="macro carbs-card">
+          <h3>Carbs</h3><p class="big"><span id="outCarbs">225</span>g</p>
+          <p><span id="kcalCarbs">900</span> kcal • remainder</p><p class="muted">Fuel for training &amp; steps</p>
+        </article>
+        <article class="macro fiber-card">
+          <h3>Fiber</h3><p class="big"><span id="outFiber">26.9</span>g</p>
+          <p>14g per 1,000 kcal</p><p class="muted">Gut health &amp; fullness</p>
+        </article>
+      </div>
+
+      <p class="reconcile" id="reconcileLine">✓ Check: 129×4 + 56×9 + 225×4 = 1,920 kcal — matches your calorie target.</p>
+
+      <div class="note">
+        <strong>No spot reduction:</strong> Fat can't be targeted from the belly alone. Belly fat drops through an overall calorie deficit, daily steps, high protein, sleep, and strength training 2–4× per week.
+      </div>
+      <div class="note light">
+        <strong>Recalculate every 2–4 weeks</strong> as your weight changes — your targets are based on current weight, so they should drop gradually with you.
+      </div>
+    </section>
+
+    <!-- HISTORY + INFO -->
+    <section class="card full">
+      <div class="card-head"><h2>History on this device</h2><button id="clearHistory" class="btn small">Clear history</button></div>
+      <div id="historyList" class="history"><p class="muted">No saved entries yet. Hit “Save to History” to track progress over time.</p></div>
+
+      <details class="details">
+        <summary>How the math works</summary>
+        <ul>
+          <li><b>Steps</b> = CW × 150</li>
+          <li><b>Calories</b> = CW × 24 (with safety floor: 1,200 kcal women / 1,500 kcal men)</li>
+          <li><b>Protein</b> = GW × 1.9 — based on goal weight to protect lean mass</li>
+          <li><b>Fat</b> = CW × 0.7</li>
+          <li><b>Fiber</b> = (Calories ÷ 1000) × 14</li>
+          <li><b>Carbs</b> = (Calories − Protein×4 − Fat×9) ÷ 4 — fills the remainder so macros = calories</li>
+        </ul>
+      </details>
+
+      <p class="disclaimer"><strong>Disclaimer:</strong> This calculator provides general guidance only and is not medical advice. If you are pregnant, under 18, or managing a medical condition, please consult a doctor or registered dietitian before following a calorie deficit.</p>
+      <p class="test-log" id="testLog"></p>
+    </section>
+  </main>
+
+  <footer>Built as a PWA — works offline • Installable on iPhone &amp; Android • No data leaves your device</footer>
+  <script src="app.js"></script>
+</body>
+</html>
