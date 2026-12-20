@@ -1,4 +1,4 @@
-// Structured exercise database — AI Personal Trainer PWA (121 exercises)
+// Structured exercise database — AI Personal Trainer PWA (148 exercises)
 // Muscle, pattern, equipment and limitation vocabularies are controlled lists; validated by acceptance tests.
 window.EXERCISE_DB = [
  {
@@ -4294,7 +4294,7 @@ window.EXERCISE_DB = [
    "bicycle"
   ],
   "difficulty": "beginner",
-  "category": "cardio",
+  "category": "outdoor",
   "contra": [
    "knee",
    "lower-back",
@@ -4334,7 +4334,7 @@ window.EXERCISE_DB = [
    "mountain-bike"
   ],
   "difficulty": "intermediate",
-  "category": "cardio",
+  "category": "outdoor",
   "contra": [
    "knee",
    "lower-back",
@@ -4376,7 +4376,7 @@ window.EXERCISE_DB = [
    "bodyweight"
   ],
   "difficulty": "beginner",
-  "category": "cardio",
+  "category": "outdoor",
   "contra": [
    "knee",
    "hip",
@@ -4414,7 +4414,7 @@ window.EXERCISE_DB = [
    "bodyweight"
   ],
   "difficulty": "intermediate",
-  "category": "cardio",
+  "category": "outdoor",
   "contra": [
    "knee",
    "hip",
@@ -4454,7 +4454,7 @@ window.EXERCISE_DB = [
    "bodyweight"
   ],
   "difficulty": "beginner",
-  "category": "cardio",
+  "category": "outdoor",
   "contra": [
    "knee",
    "lower-back",
@@ -4474,6 +4474,1050 @@ window.EXERCISE_DB = [
    "Tall posture, ribs down",
    "Weight high and tight",
    "Brisk, not rushed"
+  ]
+ },
+ {
+  "id": "easy-walking",
+  "name": "Easy Walking / Daily Steps",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "calves"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "hip"
+  ],
+  "begin": "Comfortable shoes, flat familiar route. Start with 15\u201320 minutes.",
+  "movement": "Walk at an easy conversational pace. Build toward your daily step target in chunks \u2014 after meals is ideal for glucose control. Add 5 minutes per week.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Stop with chest pain, dizziness or sharp joint pain. Reflective clothing and lights after dark.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "swimming",
+  "name": "Swimming",
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "chest-mid",
+   "front-delts",
+   "triceps",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "outdoor",
+  "contra": [
+   "shoulder",
+   "neck"
+  ],
+  "begin": "Pool with lifeguard or supervised open water. Warm up with easy lengths and shoulder mobility.",
+  "movement": "Swim relaxed continuous lengths (freestyle, breaststroke or backstroke), resting at the wall as needed. Build distance gradually; technique drills beat thrashing. Mix strokes to balance shoulders.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Never swim alone in open water. Exit with shoulder pain, cramp, or feeling cold/shivery. Follow pool rules and lane etiquette.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "kayaking",
+  "name": "Kayaking",
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "mid-back",
+   "biceps",
+   "deep-core",
+   "forearms"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "outdoor",
+  "contra": [
+   "shoulder",
+   "lower-back",
+   "wrist"
+  ],
+  "begin": "Life jacket fitted, paddle and boat checked, calm water and weather checked first.",
+  "movement": "Paddle with torso rotation, not just arms: plant blade near feet, rotate trunk, exit at hips. Start 30\u201345 minutes easy, progress duration before intensity.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Life jacket always on water. Check weather/wind, tell someone your route, carry phone in waterproof pouch. Learn wet-exit/rescue basics before open water.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "stand-up-paddleboarding",
+  "name": "Stand-Up Paddleboarding (SUP)",
+  "primary": [
+   "deep-core"
+  ],
+  "secondary": [
+   "lats",
+   "glutes",
+   "calves",
+   "front-delts"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "outdoor",
+  "contra": [
+   "balance",
+   "shoulder",
+   "lower-back"
+  ],
+  "begin": "Life jacket/leash, calm flat water, board and paddle sized for you. Start kneeling.",
+  "movement": "Stand with feet hip-width, soft knees, paddle with torso rotation switching sides every few strokes. Start 20\u201330 minutes; balance improves fast.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Leash + life jacket, check wind (offshore wind is dangerous), stay within swimming distance of shore as a beginner.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "rock-climbing",
+  "name": "Rock Climbing",
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "forearms",
+   "deep-core",
+   "glutes"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "shoulder",
+   "elbow",
+   "wrist",
+   "balance"
+  ],
+  "begin": "Indoor wall or guided outdoor crag, harness/shoes fitted, safety briefing and partner checks done.",
+  "movement": "Climb routes well within your grade, focusing on footwork and straight arms. Rest fully between routes; 60\u201390 minutes with plenty of rest beats grinding to failure. Down-climb easy routes for volume.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Never climb without proper belay training/checks. Warm up fingers gradually \u2014 pulley injuries come from rushing grades. Outdoor: helmet, check anchors, weather.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "bouldering",
+  "name": "Bouldering",
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "forearms",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "shoulder",
+   "elbow",
+   "wrist",
+   "balance"
+  ],
+  "begin": "Indoor bouldering wall, mats clear, climbing shoes. Warm up on easy problems and traverses.",
+  "movement": "Attempt problems near your limit with full rests (2\u20133 min) between tries. Technique first: precise feet, hips close to wall. Stop while fingers/skin still feel good.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Learn to fall safely (roll, don't stiff-arm). Keep landing zone clear, no climbing above others. Finger pain = stop.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "tennis",
+  "name": "Tennis",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "calves",
+   "front-delts",
+   "forearms",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "shoulder",
+   "elbow",
+   "balance"
+  ],
+  "begin": "Court shoes, racket, balls, water. Warm up with mini-tennis and dynamic movement.",
+  "movement": "Rally and play points/games at an intensity you can sustain 45\u201375 minutes. Mix in footwork drills (split-step, recovery steps). Serve volume gradually to protect shoulder/elbow.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Hydrate and use sun protection outdoors. Stop with elbow/shoulder pain; string tension and grip size affect elbow load.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "pickleball",
+  "name": "Pickleball",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "calves",
+   "forearms",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "balance",
+   "shoulder"
+  ],
+  "begin": "Court shoes (not running shoes), paddle, balls. Warm up with dinking and gentle volleys.",
+  "movement": "Play games with emphasis on soft game at the kitchen line and controlled drives. 45\u201390 minutes is typical; rotate partners and rest between games.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Court shoes prevent ankle rolls. Hydrate, sun protection, watch for balls from adjacent courts.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "badminton",
+  "name": "Badminton",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "front-delts",
+   "forearms"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "shoulder",
+   "balance"
+  ],
+  "begin": "Court shoes, racket, shuttles. Warm up footwork patterns and clears.",
+  "movement": "Rally and play games; badminton is explosive \u2014 build court time gradually (30\u201360 min) and emphasise split-step and recovery to base.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Non-marking court shoes, hydrate. Shoulder pain with smashing = reduce overhead volume.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "table-tennis",
+  "name": "Table Tennis",
+  "primary": [
+   "forearms"
+  ],
+  "secondary": [
+   "quads",
+   "calves",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "outdoor",
+  "contra": [
+   "wrist",
+   "elbow"
+  ],
+  "begin": "Bat, balls, table, comfortable shoes. Warm up with forehand/backhand drives.",
+  "movement": "Rally and play games 30\u201360 minutes. Add footwork drills (side-to-side, in-out) for conditioning. Great low-impact option on recovery days.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Clear space around table, hydrate. Wrist/elbow ache = check grip and reduce spin-heavy sessions.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "basketball",
+  "name": "Basketball",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "calves",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "balance",
+   "hip"
+  ],
+  "begin": "Court shoes, ball, water. Warm up with layups, dynamic stretches, gradual jumps.",
+  "movement": "Shootaround, drills and pickup games. Build jumping/landing volume gradually \u2014 land softly with knees tracking over toes. Cap high-intensity games when fatigued.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Ankle support/footwear matters. Stop with joint pain; hydrate and rest between games.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "soccer",
+  "name": "Soccer / Football",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "calves",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "hip",
+   "balance"
+  ],
+  "begin": "Boots/cleats for surface, shin guards for matches, water. Warm up passing and progressive running.",
+  "movement": "Training drills, small-sided games or matches. Soccer is repeated sprinting \u2014 build minutes gradually and include hamstring strength work in your gym plan to reduce injury risk.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Warm up thoroughly before sprinting/kicking hard. Hydrate, sun protection, stop with hamstring tightness.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "volleyball",
+  "name": "Volleyball",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "front-delts",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "shoulder",
+   "balance"
+  ],
+  "begin": "Court/beach shoes as appropriate, ball, net. Warm up passing/setting and approach footwork without maximal jumps.",
+  "movement": "Drills and games 45\u201390 minutes. Progress jump volume gradually; land balanced on both feet. Shoulder care: warm up hitting progressively.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Watch net/landing zone (ankles). Hydrate; shoulder pain = reduce hitting volume.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "cricket",
+  "name": "Cricket",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "front-delts",
+   "forearms",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "shoulder",
+   "lower-back",
+   "knee"
+  ],
+  "begin": "Bat, ball, pads/helmet for hard-ball, appropriate footwear. Warm up throwing, catching, progressive bowling/ batting.",
+  "movement": "Nets, fielding drills or matches. Bowlers: build overs gradually and manage workload spikes. Batters/fielders: sprint and throwing volume progress week to week.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Helmet and pads for hard-ball batting/keeping. Hydrate in heat, sun protection. Shoulder/back pain in bowlers needs workload review.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "golf",
+  "name": "Golf",
+  "primary": [
+   "deep-core"
+  ],
+  "secondary": [
+   "glutes",
+   "mid-back",
+   "forearms",
+   "quads"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "outdoor",
+  "contra": [
+   "lower-back",
+   "shoulder",
+   "elbow"
+  ],
+  "begin": "Clubs, balls, golf shoes, water and sun protection. Warm up with short swings building to full.",
+  "movement": "Walk the course when possible (9 holes \u2248 4\u20135k steps, 18 \u2248 8\u201310k). Range sessions: quality over quantity, rest between shots, stop before form breaks down.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Hydrate, sun protection, lightning = leave course immediately. Back pain = check swing mechanics and volume.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "disc-golf",
+  "name": "Disc Golf",
+  "primary": [
+   "deep-core"
+  ],
+  "secondary": [
+   "glutes",
+   "front-delts",
+   "quads"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "outdoor",
+  "contra": [
+   "shoulder",
+   "elbow",
+   "knee"
+  ],
+  "begin": "2\u20133 discs (putter/mid/driver), comfortable walking shoes, water.",
+  "movement": "Play 9\u201318 holes walking the course. Throw with smooth form rather than max power; progress distance gradually. Excellent low-impact step builder.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Watch for other players before throwing. Hydrate, sun protection, mind terrain/ankles.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "roller-skating",
+  "name": "Roller Skating / Inline Skating",
+  "primary": [
+   "glutes"
+  ],
+  "secondary": [
+   "quads",
+   "hip-abductors",
+   "calves",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "outdoor",
+  "contra": [
+   "balance",
+   "knee",
+   "wrist"
+  ],
+  "begin": "Helmet, wrist guards, knee/elbow pads, skates fitted. Smooth flat surface away from traffic to start.",
+  "movement": "Skate easy laps building balance and stopping skills first. 20\u201345 minutes, progress speed/distance gradually. Learn T-stop/heel brake before hills.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Protective gear always while learning. Avoid wet surfaces, traffic and steep descents until skilled.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "ice-skating",
+  "name": "Ice Skating",
+  "primary": [
+   "glutes"
+  ],
+  "secondary": [
+   "quads",
+   "hip-abductors",
+   "calves",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "outdoor",
+  "contra": [
+   "balance",
+   "knee",
+   "wrist"
+  ],
+  "begin": "Skates fitted (snug ankles), gloves, warm layers. Start holding barrier if new.",
+  "movement": "Skate laps at comfortable pace, practise stopping and crossovers gradually. 30\u201360 minutes with rests. Bend knees, lean slightly forward.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Follow rink direction/rules, watch for fallen skaters. Wrist guards help beginners.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "skiing",
+  "name": "Skiing",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "deep-core",
+   "calves"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "balance",
+   "hip"
+  ],
+  "begin": "Fitted boots/bindings checked by shop, helmet, layers, sunscreen. Lessons strongly recommended for beginners; start on green runs.",
+  "movement": "Ski within your ability, building vertical/time gradually. Legs fatigue fast \u2014 rest, hydrate, and stop before form collapses (most injuries happen tired, late day).",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Helmet always. Follow piste rules, check avalanche/weather reports off-piste (only with training/gear/guide). Knee pain = stop and get bindings checked.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "snowboarding",
+  "name": "Snowboarding",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "deep-core",
+   "calves"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "balance",
+   "wrist",
+   "knee",
+   "shoulder"
+  ],
+  "begin": "Board/bindings/boots fitted, helmet, wrist guards, padded shorts help beginners. Lesson + green runs first.",
+  "movement": "Build edge control and linked turns gradually; short sessions early (falls are tiring). Progress terrain one step at a time.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Helmet + wrist guards. Learn falling safely (don't stiff-arm). Off-piste only with avalanche training/gear.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "surfing",
+  "name": "Surfing",
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "chest-mid",
+   "triceps",
+   "deep-core",
+   "glutes"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "shoulder",
+   "lower-back",
+   "balance"
+  ],
+  "begin": "Board sized for beginner (long/foam), leash, wetsuit as needed, lifeguarded beach with gentle waves. Lesson first time.",
+  "movement": "Practise pop-ups on sand, then whitewater rides before green waves. Paddling builds back/shoulder endurance; sessions 45\u201390 minutes with rests.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Never surf alone as beginner; check rip currents, tides, weather. Leash on, know local etiquette, exit if exhausted or cold.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "martial-arts",
+  "name": "Martial Arts (Karate / Taekwondo / Judo / BJJ)",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "deep-core",
+   "hip-abductors",
+   "forearms"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "shoulder",
+   "neck",
+   "balance"
+  ],
+  "begin": "Qualified instructor/dojo, appropriate uniform/protective gear, trimmed nails, warm-up and breakfalls taught first.",
+  "movement": "Technique drills, forms/kata, pad work and controlled sparring/rolling scaled to your level. Progress intensity and contact gradually; tap early in grappling.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Train under qualified supervision, use mouthguard/protective gear for sparring, stop with head-impact symptoms and seek medical advice.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "boxing",
+  "name": "Boxing / Kickboxing Training",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "calves",
+   "front-delts",
+   "deep-core",
+   "forearms"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "shoulder",
+   "wrist",
+   "neck"
+  ],
+  "begin": "Hand wraps, gloves, heavy bag/pads, coach-led class preferred. Warm up shadowboxing and skipping.",
+  "movement": "Rounds of bag/pad work (e.g. 6\u201310 \u00d7 2\u20133 min) with full rests, footwork and defence drills. Technique before power; sparring only supervised with protective gear.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Wraps + proper gloves protect hands/wrists. No hard sparring without coach/medical clearance; stop with head-impact symptoms.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "dance-fitness",
+  "name": "Dance / Zumba / Aerobics Class",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "calves",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "balance"
+  ],
+  "begin": "Supportive trainers, water, space to move. Follow instructor modifications.",
+  "movement": "45\u201360 minute class at a pace where you can smile and speak in phrases. Low-impact options (no jumping) whenever joints complain.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Hydrate, land softly, choose low-impact variations with knee/ankle issues.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "jump-rope",
+  "name": "Jump Rope",
+  "primary": [
+   "calves"
+  ],
+  "secondary": [
+   "quads",
+   "glutes",
+   "forearms",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "balance"
+  ],
+  "begin": "Rope length to armpits when stood on, cushioned surface, supportive trainers. Warm up ankles/calves.",
+  "movement": "Intervals: 30\u201360s skipping / 30\u201360s rest, building total time gradually. Stay on balls of feet, small jumps, wrists turn rope.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Build volume slowly (calves/Achilles). Stop with Achilles/shin pain; avoid concrete.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "stair-climbing-outdoor",
+  "name": "Outdoor Stair Climbing",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "calves"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "balance"
+  ],
+  "begin": "Sturdy stairs with handrail, supportive shoes. Warm up walking flat 5 minutes.",
+  "movement": "Climb at steady pace, walk down slowly for recovery. Start 5\u201310 minutes total, add a flight or minute weekly. Use rail for balance, not pulling.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Mind footing, especially wet stairs. Knee pain = reduce height/volume, strengthen quads/glutes.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
+  ]
+ },
+ {
+  "id": "beach-volleyball",
+  "name": "Beach Volleyball",
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "calves",
+   "glutes",
+   "front-delts",
+   "deep-core"
+  ],
+  "pattern": "cardio",
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "intermediate",
+  "category": "outdoor",
+  "contra": [
+   "knee",
+   "shoulder",
+   "balance"
+  ],
+  "begin": "Ball, net, sunscreen, water, sand-appropriate warm-up.",
+  "movement": "Games/drills on sand \u2014 softer landing but higher energy cost. Build time gradually, hydrate aggressively in heat.",
+  "end": "Cool down 5 minutes easy movement, gentle stretching for worked muscles, rehydrate.",
+  "breathing": "Rhythmic breathing matched to effort; conversational pace for base-building sessions.",
+  "mistakes": [
+   "Too much, too soon",
+   "Skipping warm-up",
+   "Ignoring pain signals"
+  ],
+  "safety": "Sun/heat management, hydrate, watch net posts/landing zone.",
+  "cues": [
+   "Warm up first",
+   "Progress gradually",
+   "Technique before intensity"
   ]
  }
 ];

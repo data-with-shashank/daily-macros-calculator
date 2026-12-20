@@ -179,9 +179,11 @@ function generatePlan(profile){
   return{id:uid(),name:`${goalLabel(profile.goal)} · ${profile.days} days · ${envLabel(profile.environment)}`,created:new Date().toISOString(),profileSnapshot:{...profile},days};
 }
 function pickCardio(profile,used,seed){
-  const want={walking:['walk'],incline:['incline'],running:['run'],cycling:['outdoor cycling','cycling intervals','stationary bike'],['mountain-biking']:['mountain biking'],trekking:['trekking'],elliptical:['elliptical'],stairs:['stair'],rowing:['row'],hiit:['hiit','burpee'],miss:['bike','outdoor cycling']}[profile.cardio]||['walk'];
-  let cands=allExercises().filter(e=>e.category==='cardio'&&equipOK(e)&&!e.contra.some(c=>state.limitations.includes(c)));
-  const score=e=>want.reduce((acc,w,i)=>acc+(e.name.toLowerCase().includes(w)?(want.length-i):0),0);
+  const want={walking:['walk'],incline:['incline'],running:['run'],cycling:['outdoor cycling','cycling intervals','stationary bike'],['mountain-biking']:['mountain biking'],trekking:['trekking'],elliptical:['elliptical'],stairs:['stair'],rowing:['row'],hiit:['hiit','burpee'],miss:['bike','outdoor cycling'],outdoor:['trekking','outdoor cycling','easy walking','swimming','tennis','pickleball'],swimming:['swimming','kayaking','paddleboarding','surfing'],racket:['tennis','pickleball','badminton','table tennis'],team:['soccer','basketball','volleyball','cricket'],climbing:['rock climbing','bouldering'],winter:['skiing','snowboarding','ice skating']}[profile.cardio]||['walk'];
+  let cands=allExercises().filter(e=>['cardio','outdoor'].includes(e.category)&&equipOK(e)&&!e.contra.some(c=>state.limitations.includes(c)));
+  const outdoorPref=['outdoor','swimming','racket','team','climbing','winter','mountain-biking','trekking'].includes(profile.cardio);
+  if(!outdoorPref)cands=cands.filter(e=>e.category==='cardio'||want.some(w=>e.name.toLowerCase().includes(w)));
+  const score=e=>want.reduce((acc,w,i)=>acc+(e.name.toLowerCase().startsWith(w)?(want.length-i)*2:(e.name.toLowerCase().includes(w)?(want.length-i):0)),0);
   cands.sort((a,b)=>(score(b)-score(a))||((used.has(a.id)?1:0)-(used.has(b.id)?1:0)));
   return cands[0]||pickByCategory('cardio',used,seed);
 }
@@ -191,7 +193,7 @@ function dayNote(profile,kind){
   return GOAL_SCHEMES[profile.goal].label+'. Warm up 5 min; leave 1–3 reps in reserve unless testing.';
 }
 const goalLabel=g=>({fatLoss:'Fat Loss',muscleGain:'Muscle Gain',strength:'Strength',recomp:'Recomposition',general:'General Fitness',endurance:'Endurance',flexibility:'Flexibility',health:'Overall Health'}[g]||g);
-const envLabel=e=>({home:'Home',gym:'Gym',cardio:'Cardio',yoga:'Yoga',bodyweight:'Bodyweight',functional:'Functional',combination:'Combination'}[e]||e);
+const envLabel=e=>({home:'Home',gym:'Gym',cardio:'Cardio',outdoor:'Outdoor & Sports',yoga:'Yoga',bodyweight:'Bodyweight',functional:'Functional',combination:'Combination'}[e]||e);
 
 // ---------- Coverage / validation engine ----------
 function coverage(plan=state.plan){
