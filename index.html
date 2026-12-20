@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
-  <meta name="description" content="Daily Macros Calculator — Fat Loss mode. Accurate daily targets for steps, calories, protein, fat, fiber and carbs." />
+  <meta name="description" content="Daily Macros Calculator — Fat Loss, Maintenance & Muscle Gain modes. Daily targets for steps, calories, protein, fat, fiber and carbs." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Macros" />
@@ -20,7 +20,7 @@
       <div class="logo">◐</div>
       <div>
         <h1>Daily Macros</h1>
-        <p>Fat Loss • Reduce belly fat</p>
+        <p id="brandSubtitle">Fat Loss • Reduce belly fat</p>
       </div>
     </div>
     <div class="top-actions">
@@ -34,8 +34,17 @@
     <section class="card">
       <div class="card-head">
         <h2>Your details</h2>
-        <span class="pill">Mode: Fat Loss</span>
+        <span class="pill" id="modePill">Mode: Fat Loss</span>
       </div>
+
+      <label class="field">
+        <span>Goal mode *</span>
+        <div class="segmented mode-group" id="modeGroup">
+          <button type="button" data-mode="fatLoss" class="seg mode-seg active">Fat Loss</button>
+          <button type="button" data-mode="maintenance" class="seg mode-seg">Maintenance</button>
+          <button type="button" data-mode="muscleGain" class="seg mode-seg">Muscle Gain</button>
+        </div>
+      </label>
 
       <label class="field">
         <span>Name <em>(optional)</em></span>
@@ -110,7 +119,7 @@
         <div class="hero alt">
           <span class="hero-label">Steps</span>
           <strong><span id="outSteps">12,000</span></strong>
-          <span class="hero-sub">CW × 150 • walk daily</span>
+          <span class="hero-sub" id="stepsNote">CW × 150 • walk daily</span>
         </div>
       </div>
 
@@ -130,11 +139,11 @@
       <div class="macro-grid">
         <article class="macro protein-card">
           <h3>Protein</h3><p class="big"><span id="outProtein">129</span>g</p>
-          <p><span id="kcalProtein">516</span> kcal • GW × 1.9</p><p class="muted">Preserves muscle in a deficit</p>
+          <p><span id="kcalProtein">516</span> kcal • <span id="proteinFormula">GW × 1.9</span></p><p class="muted" id="proteinNote">Preserves muscle in a deficit</p>
         </article>
         <article class="macro fat-card">
           <h3>Fat</h3><p class="big"><span id="outFat">56</span>g</p>
-          <p><span id="kcalFat">504</span> kcal • CW × 0.7</p><p class="muted">Hormones &amp; satiety</p>
+          <p><span id="kcalFat">504</span> kcal • <span id="fatFormula">CW × 0.7</span></p><p class="muted">Hormones &amp; satiety</p>
         </article>
         <article class="macro carbs-card">
           <h3>Carbs</h3><p class="big"><span id="outCarbs">225</span>g</p>
@@ -148,12 +157,8 @@
 
       <p class="reconcile" id="reconcileLine">✓ Check: 129×4 + 56×9 + 225×4 = 1,920 kcal — matches your calorie target.</p>
 
-      <div class="note">
-        <strong>No spot reduction:</strong> Fat can't be targeted from the belly alone. Belly fat drops through an overall calorie deficit, daily steps, high protein, sleep, and strength training 2–4× per week.
-      </div>
-      <div class="note light">
-        <strong>Recalculate every 2–4 weeks</strong> as your weight changes — your targets are based on current weight, so they should drop gradually with you.
-      </div>
+      <div class="note" id="modeNote"></div>
+      <div class="note light" id="recalcNote"></div>
     </section>
 
     <!-- HISTORY + INFO -->
@@ -163,17 +168,10 @@
 
       <details class="details">
         <summary>How the math works</summary>
-        <ul>
-          <li><b>Steps</b> = CW × 150</li>
-          <li><b>Calories</b> = CW × 24 (with safety floor: 1,200 kcal women / 1,500 kcal men)</li>
-          <li><b>Protein</b> = GW × 1.9 — based on goal weight to protect lean mass</li>
-          <li><b>Fat</b> = CW × 0.7</li>
-          <li><b>Fiber</b> = (Calories ÷ 1000) × 14</li>
-          <li><b>Carbs</b> = (Calories − Protein×4 − Fat×9) ÷ 4 — fills the remainder so macros = calories</li>
-        </ul>
+        <ul id="formulaList"></ul>
       </details>
 
-      <p class="disclaimer"><strong>Disclaimer:</strong> This calculator provides general guidance only and is not medical advice. If you are pregnant, under 18, or managing a medical condition, please consult a doctor or registered dietitian before following a calorie deficit.</p>
+      <p class="disclaimer"><strong>Disclaimer:</strong> This calculator provides general guidance only and is not medical advice. If you are pregnant, under 18, or managing a medical condition, please consult a doctor or registered dietitian before following a calorie deficit or surplus.</p>
       <p class="test-log" id="testLog"></p>
     </section>
   </main>
