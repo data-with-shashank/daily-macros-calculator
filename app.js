@@ -357,7 +357,7 @@ function renderChips(){
 }
 
 // ---------- Plan rendering ----------
-function estMinutes(day){return Math.round(day.exercises.reduce((a,i)=>a+i.sets*(0.7+i.rest/60),5));}
+function estMinutes(day){return Math.round(day.exercises.reduce((a,i)=>a+i.sets*(1.1+i.rest/60)+1.5,8));} // warm-up + set time + rest + transitions
 function completedDayIdsThisWeek(){
   const now=new Date();const monday=new Date(now);monday.setDate(now.getDate()-((now.getDay()+6)%7));monday.setHours(0,0,0,0);
   return new Set(state.history.filter(h=>new Date(h.date)>=monday).map(h=>h.dayName));
