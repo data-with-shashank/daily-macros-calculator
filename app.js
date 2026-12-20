@@ -72,6 +72,26 @@ function equipOK(ex,equip=state.equipment){
 function equipLabel(ex){return ex.equipment.filter(e=>e!=='bodyweight').map(e=>(window.EQUIPMENT_CATALOG||[]).find(c=>c.id===e)?.label||e).join(' + ')||'Bodyweight';}
 
 // ---------- Exercise picker (deterministic scoring) ----------
+
+// Limitations: work around, never wipe out a day. Only truly aggravating movements are hard-excluded;
+// everything else is ranked joint-friendliest-first and flagged for modification.
+const HARD_AVOID={
+ 'shoulder':/behind|upright row|burpee|handstand|pike push|dip/i,
+ 'knee':/jump|plyo|burpee|pistol|sprint|box jump/i,
+ 'lower-back':/good morning|hyperextension|back extension|sit-up|russian twist|conventional deadlift/i,
+ 'wrist':/handstand|burpee/i,'elbow':/skull|behind/i,'hip':/pistol/i,'neck':/behind|shrug/i,'balance':/pistol|single-leg|bulgarian/i};
+function limitationOverlap(ex){return ex.contra.filter(c=>state.limitations.includes(c));}
+function hardAvoided(ex){return state.limitations.some(l=>HARD_AVOID[l]&&HARD_AVOID[l].test(ex.name));}
+function jointScore(ex){ // higher = friendlier for selected limitations
+  let sc=-limitationOverlap(ex).length*55;
+  if(state.limitations.length){
+    if(ex.equipment.some(e=>/machine|pec-deck|lat-pulldown|seated-row|chest-supported|leg-press|leg-extension|leg-curl|cable|functional|smith|assisted/.test(e)))sc+=30;
+    if(ex.equipment.includes('bands'))sc+=14;
+    if(ex.difficulty==='beginner')sc+=12;
+    if(ex.difficulty==='advanced')sc-=18;
+  }
+  return sc;
+}
 function pickExercise(slot,profile,usedIds,seed=0){
   const [muscle,patterns]=slot;
   const avoid=(profile.avoid||'').toLowerCase().split(',').map(s=>s.trim()).filter(Boolean);
@@ -81,17 +101,17 @@ function pickExercise(slot,profile,usedIds,seed=0){
   let cands=allExercises().filter(ex=>
     ex.primary.includes(muscle) && equipOK(ex) &&
     !avoid.some(a=>ex.name.toLowerCase().includes(a)) &&
-    !ex.contra.some(c=>state.limitations.includes(c)) &&
+    !hardAvoided(ex) &&
     diffRank[ex.difficulty]<=maxDiff &&
     !['cardio','yoga','mobility'].includes(ex.category));
-  if(!cands.length) cands=allExercises().filter(ex=>ex.primary.includes(muscle)&&equipOK(ex)&&!['cardio','yoga','mobility'].includes(ex.category)&&!ex.contra.some(c=>state.limitations.includes(c))&&!avoid.some(a=>ex.name.toLowerCase().includes(a)));
+  if(!cands.length) cands=allExercises().filter(ex=>ex.primary.includes(muscle)&&equipOK(ex)&&!['cardio','yoga','mobility'].includes(ex.category)&&!hardAvoided(ex)&&!avoid.some(a=>ex.name.toLowerCase().includes(a)));
   if(!cands.length){
-    const FALLBACK={'lats':'mid-back','mid-back':'lats','chest-upper':'chest-mid','chest-lower':'chest-mid','side-delts':'front-delts','rear-delts':'mid-back','hip-adductors':'glutes','hip-abductors':'glutes','forearms':'biceps','traps':'mid-back'};
-    if(FALLBACK[muscle])return pickExercise([FALLBACK[muscle],patterns],profile,usedIds,seed+3);
+    const FALLBACK={'lats':'mid-back','mid-back':'lats','chest-upper':'chest-mid','chest-lower':'chest-mid','side-delts':'front-delts','rear-delts':'mid-back','hip-adductors':'glutes','hip-abductors':'glutes','forearms':'biceps','traps':'mid-back','quads':'glutes','hamstrings':'glutes','glutes':'hamstrings','calves':'quads','front-delts':'chest-mid','side-delts':'chest-mid','triceps':'chest-mid','biceps':'mid-back','upper-abs':'deep-core','lower-abs':'deep-core','obliques':'deep-core','deep-core':'glutes'};
+    if(seed<40&&FALLBACK[muscle]&&FALLBACK[muscle]!==muscle)return pickExercise([FALLBACK[muscle],patterns],profile,usedIds,seed+3);
     return null;
   }
   const score=ex=>{
-    let s=0;
+    let s=jointScore(ex);
     if(patterns.includes(ex.pattern))s+=50;
     if(state.targets.includes(muscle))s+=8;
     if(preferred.some(p=>ex.name.toLowerCase().includes(p)))s+=40;
@@ -110,10 +130,10 @@ function pickExercise(slot,profile,usedIds,seed=0){
   return cands.sort((a,b)=>score(b)-score(a))[0];
 }
 function pickByCategory(cat,usedIds,seed=0){
-  let cands=allExercises().filter(ex=>ex.category===cat&&equipOK(ex)&&!ex.contra.some(c=>state.limitations.includes(c))&&!usedIds.has(ex.id));
-  if(!cands.length)cands=allExercises().filter(ex=>ex.category===cat&&!ex.contra.some(c=>state.limitations.includes(c))&&!usedIds.has(ex.id));
+  let cands=allExercises().filter(ex=>ex.category===cat&&equipOK(ex)&&!hardAvoided(ex)&&!usedIds.has(ex.id));
+  if(!cands.length)cands=allExercises().filter(ex=>ex.category===cat&&!hardAvoided(ex)&&!usedIds.has(ex.id));
   if(!cands.length)return null;
-  cands.sort((a,b)=>a.name.localeCompare(b.name));
+  cands.sort((a,b)=>(jointScore(b)-jointScore(a))||a.name.localeCompare(b.name));
   return cands[seed%cands.length]||null;
 }
 function schemeFor(profile,ex){
@@ -154,7 +174,7 @@ function generatePlan(profile){
     const usedDay=new Set(); const items=[];
     const addEx=(ex)=>{if(!ex||usedDay.has(ex.id))return;usedDay.add(ex.id);usedWeek.add(ex.id);
       const sc=schemeFor(profile,ex);
-      items.push({uid:uid(),exId:ex.id,sets:sc.sets,reps:sc.reps,rest:sc.rest,intensity:profile.intensity});};
+      items.push({uid:uid(),exId:ex.id,sets:sc.sets,reps:sc.reps,rest:sc.rest,intensity:profile.intensity,caution:limitationOverlap(ex)});};
     if(kind==='yoga'){
       for(let i=0;i<exercisesPerSession(profile)+1;i++)addEx(pickByCategory(i%3===2?'mobility':'yoga',usedDay,di*3+i));
     } else if(kind==='cardio'||kind==='cardioCore'){
@@ -174,17 +194,25 @@ function generatePlan(profile){
         const c=pickCardio(profile,usedDay,di); if(c)addEx(c);
       }
     }
+    // Guarantee: a training day is never near-empty. Fill from the day's own slots, then core/glutes.
+    const minCount=Math.min(exercisesPerSession(profile),5);
+    if(items.length<minCount&&!['yoga'].includes(kind)){
+      const fillSlots=[...(S[kind]||[]),...S.core,['glutes',['hinge']],['calves',['calf']]];
+      for(let fi=0;items.length<minCount&&fi<fillSlots.length*2;fi++){
+        addEx(pickExercise(fillSlots[fi%fillSlots.length],profile,usedDay,di*7+fi+20));
+      }
+    }
     return{id:uid(),name,kind,weekday:layout[di],exercises:items,note:dayNote(profile,kind)};
   });
   return{id:uid(),name:`${goalLabel(profile.goal)} · ${profile.days} days · ${envLabel(profile.environment)}`,created:new Date().toISOString(),profileSnapshot:{...profile},days};
 }
 function pickCardio(profile,used,seed){
   const want={walking:['walk'],incline:['incline'],running:['run'],cycling:['outdoor cycling','cycling intervals','stationary bike'],['mountain-biking']:['mountain biking'],trekking:['trekking'],elliptical:['elliptical'],stairs:['stair'],rowing:['row'],hiit:['hiit','burpee'],miss:['bike','outdoor cycling'],outdoor:['trekking','outdoor cycling','easy walking','swimming','tennis','pickleball'],swimming:['swimming','kayaking','paddleboarding','surfing'],racket:['tennis','pickleball','badminton','table tennis'],team:['soccer','basketball','volleyball','cricket'],climbing:['rock climbing','bouldering'],winter:['skiing','snowboarding','ice skating']}[profile.cardio]||['walk'];
-  let cands=allExercises().filter(e=>['cardio','outdoor'].includes(e.category)&&equipOK(e)&&!e.contra.some(c=>state.limitations.includes(c)));
+  let cands=allExercises().filter(e=>['cardio','outdoor'].includes(e.category)&&equipOK(e)&&!hardAvoided(e));
   const outdoorPref=['outdoor','swimming','racket','team','climbing','winter','mountain-biking','trekking'].includes(profile.cardio);
   if(!outdoorPref)cands=cands.filter(e=>e.category==='cardio'||want.some(w=>e.name.toLowerCase().includes(w)));
   const score=e=>want.reduce((acc,w,i)=>acc+(e.name.toLowerCase().startsWith(w)?(want.length-i)*2:(e.name.toLowerCase().includes(w)?(want.length-i):0)),0);
-  cands.sort((a,b)=>(score(b)-score(a))||((used.has(a.id)?1:0)-(used.has(b.id)?1:0)));
+  cands.sort((a,b)=>((score(b)*10+jointScore(b))-(score(a)*10+jointScore(a)))||((used.has(a.id)?1:0)-(used.has(b.id)?1:0)));
   return cands[0]||pickByCategory('cardio',used,seed);
 }
 function dayNote(profile,kind){
@@ -218,6 +246,9 @@ function validatePlan(plan=state.plan){
   });
   const seen={}; plan.days.forEach(d=>d.exercises.forEach(i=>{seen[i.exId]=(seen[i.exId]||0)+1;}));
   Object.entries(seen).filter(([,n])=>n>3).forEach(([id,n])=>warnings.push(`${exById(id)?.name} appears ${n}× this week — consider variety.`));
+  plan.days.forEach(d=>{if(d.exercises.length<3)warnings.push(`${d.name} has only ${d.exercises.length} exercise(s) — regenerate or add exercises.`);});
+  const cautioned=plan.days.flatMap(d=>d.exercises).filter(i=>i.caution&&i.caution.length);
+  if(cautioned.length)warnings.push(`${cautioned.length} exercise(s) are flagged ⚠ modify for your limitations: use pain-free range, lighter load, slow tempo — stop anything causing sharp pain.`);
   const incompat=plan.days.flatMap(d=>d.exercises).filter(i=>{const e=exById(i.exId);return e&&!equipOK(e);});
   if(incompat.length)warnings.push(`${incompat.length} exercise(s) need equipment you haven't selected. Use “Check equipment compatibility”.`);
   return warnings;
@@ -225,10 +256,9 @@ function validatePlan(plan=state.plan){
 function alternativesFor(item){
   const cur=exById(item.exId); if(!cur)return[];
   return allExercises().filter(ex=>ex.id!==cur.id&&ex.category===cur.category&&
-    (ex.primary.some(m=>cur.primary.includes(m)))&&equipOK(ex)&&
-    !ex.contra.some(c=>state.limitations.includes(c)))
+    (ex.primary.some(m=>cur.primary.includes(m)))&&equipOK(ex)&&!hardAvoided(ex))
    .sort((a,b)=>{
-     const score=e=>(e.pattern===cur.pattern?50:0)+(e.primary.filter(m=>cur.primary.includes(m)).length*20)+(e.difficulty===cur.difficulty?10:0)+(state.favorites.includes(e.id)?8:0);
+     const score=e=>jointScore(e)+(e.pattern===cur.pattern?50:0)+(e.primary.filter(m=>cur.primary.includes(m)).length*20)+(e.difficulty===cur.difficulty?10:0)+(state.favorites.includes(e.id)?8:0);
      return score(b)-score(a);}).slice(0,10);
 }
 
@@ -305,7 +335,7 @@ function setupWarnings(p){
   if(p.days>=6&&p.experience==='beginner')w.push('6–7 days is a lot for a beginner. The plan includes lighter/recovery work, but 3–4 quality days usually beat 6 tired ones — consider reducing frequency.');
   if(p.goal==='fatLoss')w.push('Belly fat and love handles cannot be spot-reduced. This plan + your macro deficit + daily steps drives overall fat loss.');
   if(!state.equipment.length)w.push('No equipment selected: generating a bodyweight plan. Select equipment above any time to unlock machine/dumbbell options.');
-  if(state.limitations.length)w.push(`Working around: ${state.limitations.join(', ')}. Exercises that commonly aggravate these are filtered out — still stop anything that causes sharp pain.`);
+  if(state.limitations.length)w.push(`Working around: ${state.limitations.join(', ')}. Truly aggravating movements are excluded and the rest are ranked joint-friendliest first (machines/cables preferred), flagged ⚠ modify where needed — still stop anything that causes sharp pain.`);
   $('setupWarnings').innerHTML=w.map(x=>`<div class="alert warn">⚠️ ${esc(x)}</div>`).join('');
 }
 function chipGroup(el,items,selected,onToggle){
@@ -358,7 +388,7 @@ function renderPlan(){
     <div class="ex-row" draggable="true" data-day="${di}" data-idx="${ei}">
       <div class="drag" title="Drag to reorder">⠿</div>
       <div><span class="ex-name" onclick="openExercise('${ex.id}')">${esc(ex.name)}</span>
-        <div class="ex-meta">${ex.primary.map(m=>`<span class="tag">${MUSCLES[m]||m}</span>`).join('')}<span class="tag equip">${esc(equipLabel(ex))}</span> ${esc(ex.difficulty)}</div></div>
+        <div class="ex-meta">${ex.primary.map(m=>`<span class="tag">${MUSCLES[m]||m}</span>`).join('')}<span class="tag equip">${esc(equipLabel(ex))}</span> ${esc(ex.difficulty)}${(item.caution&&item.caution.length)?` <span class="tag" title="Use a pain-free range, lighter load, controlled tempo">⚠ modify for ${item.caution.join(', ')}</span>`:''}</div></div>
       <div class="ex-controls">
         <span class="setedit"><input type="number" min="1" max="8" value="${item.sets}" onchange="editItem(${di},${ei},'sets',this.value)"> sets ×
         <input style="width:74px" value="${esc(item.reps)}" onchange="editItem(${di},${ei},'reps',this.value)">
@@ -829,6 +859,12 @@ function runAcceptanceTests(){
     const act=logActivity('trekking-hiking',60,4.2,'moderate','manual');
     T('T11 Steps & outdoor activity log',!!act&&act.calories>200&&state.activities.length===1&&state.stepsLog[todayKey()]===8500&&stepTarget()>0,act?act.name+' ~'+act.calories+'kcal':'');
     state.activities=[];state.stepsLog={};
+    // T12 regression: gym PPL 3d + knee/shoulder/lower-back limitations must not collapse days
+    state.equipment=(window.EQUIPMENT_CATALOG||[]).filter(e=>e.id!=='bodyweight').map(e=>e.id);
+    state.limitations=['knee','shoulder','lower-back'];
+    const ppl=generatePlan({...base,experience:'intermediate',environment:'gym',days:3,duration:52,split:'ppl',core:'integrated',cardio:'cycling',goal:'fatLoss'});
+    T('T12 PPL+limitations days full',ppl.days.length===3&&ppl.days.every(d=>d.exercises.length>=5),ppl.days.map(d=>d.name+':'+d.exercises.length).join(' '));
+    state.limitations=[];
     // Macros references
     const m1=calcMacros({cw:80,gw:68,sex:'male'},MACRO_MODES.fatLoss);
     const m2=calcMacros({cw:80,gw:80,sex:'male'},MACRO_MODES.maintenance);
