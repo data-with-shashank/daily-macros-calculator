@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
-<link rel="stylesheet" href="styles.css?v=17" />
+<link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body>
 <header class="topbar">
@@ -239,6 +239,18 @@
         <div class="note light"><strong>Recalculate</strong> every 2–4 weeks as weight changes. These targets never overwrite your workout plan.</div>
       </div>
     </div>
+
+    <div class="card" id="mealCard">
+      <div class="card-head"><h2>🍽️ Weekly meals</h2><span class="pill teal">~1,720–1,830 kcal · 124–146g protein</span></div>
+      <p class="muted">Built from your Costco template: high-protein, high-fibre staples that keep you full — chicken, shrimp, eggs, Greek yogurt, dal, edamame, oats, berries, sweet potato, veg — with rice &amp; roti kept in. Five meals a day, tick them off as you eat. Portions are cooked weight unless marked dry; kcal/protein are estimates.</p>
+      <div class="chips" id="mealDayChips"></div>
+      <div id="mealPlan"></div>
+      <div id="mealScale"></div>
+      <details class="meal-details"><summary>🛒 Costco grocery list (1 person, 1 week)</summary><div id="mealGrocery"></div></details>
+      <details class="meal-details"><summary>👨‍🍳 Prep in ~1 hour, twice a week</summary><div id="mealPrep"></div></details>
+      <details class="meal-details"><summary>🔁 Swaps (same macros, different food)</summary><div id="mealSwaps"></div></details>
+      <div class="actions"><button class="btn small" id="mealResetBtn" type="button">Reset week's ticks</button></div>
+    </div>
   </section>
 
   <p class="disclaimer"><strong>Disclaimer:</strong> General fitness education only — not medical advice, diagnosis, or treatment. Stop any movement that causes sharp pain. If you are under 18, pregnant, or managing a medical condition or injury, get clearance from a doctor / qualified clinician before training. Warm up 5 minutes (easy cardio + dynamic mobility) and cool down with breathing and gentle stretching.</p>
@@ -252,8 +264,9 @@
 <div id="toast" class="toast hidden"></div>
 
 <footer>AI Personal Trainer PWA — works offline • Installable on iPhone &amp; Android • Your data stays on this device • Exercise photos: free-exercise-db • Muscle anatomy: react-body-highlighter (MIT)</footer>
-<script src="exercises.js?v=17"></script><script src="images.js?v=17"></script><script src="anatomy.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="exercises.js?v=18"></script><script src="images.js?v=18"></script><script src="anatomy.js?v=18"></script>
+<script src="meals.js?v=18"></script>
+<script src="app.js?v=18"></script>
 <script>
 // Self-heal: if a stale/mixed cache stops the app initialising, clear caches + SW and reload fresh once.
 setTimeout(function(){
@@ -273,7 +286,7 @@ setTimeout(function(){
 <script>
 // Version check: if a newer build exists, clear stale caches/SW and reload fresh (once per version).
 (function(){
-  var APP_VERSION=17;
+  var APP_VERSION=18;
   fetch('version.txt?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
     var latest=parseInt(t,10);
     if(latest>APP_VERSION&&sessionStorage.getItem('apt_upd')!=String(latest)){

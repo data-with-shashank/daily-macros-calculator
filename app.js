@@ -58,7 +58,7 @@ const SPLIT_OVERRIDES = {
 // ---------- State ----------
 const LS_KEY='apt_state_v3';
 let state = loadState();
-function defaultState(){return {profile:null,equipment:[],targets:[],limitations:[],plan:null,originalPlan:null,programs:[],history:[],favorites:[],custom:[],adjustments:[],macros:{mode:'fatLoss',cw:80,gw:68,height:175,age:32,sex:'male'},coach:[],activities:[],stepsLog:{}};}
+function defaultState(){return {profile:null,equipment:[],targets:[],limitations:[],plan:null,originalPlan:null,programs:[],history:[],favorites:[],custom:[],adjustments:[],macros:{mode:'fatLoss',cw:80,gw:68,height:175,age:32,sex:'male'},coach:[],activities:[],stepsLog:{},mealDay:null,mealChecks:{}};}
 function loadState(){try{return Object.assign(defaultState(),JSON.parse(localStorage.getItem(LS_KEY)||'{}'));}catch{return defaultState();}}
 function save(){localStorage.setItem(LS_KEY,JSON.stringify(state));}
 const allExercises=()=>[...(window.EXERCISE_DB||[]),...state.custom];
@@ -905,6 +905,50 @@ function renderMacros(){
   if(state.macros.mode==='fatLoss'&&state.macros.gw>state.macros.cw)warns.push('Fat Loss mode: goal weight should be ≤ current weight.');
   if(state.macros.mode==='muscleGain'&&state.macros.gw<state.macros.cw)warns.push('Muscle Gain mode: goal weight should be ≥ current weight.');
   $('macroWarnings').innerHTML=warns.map(w=>`<div class="alert warn">⚠️ ${esc(w)}</div>`).join('');
+  renderMeals();
+}
+
+
+// ---------- Weekly meals (template: Costco staples, 5 meals/day) ----------
+function mealDayIndex(){
+  if(state.mealDay!=null&&state.mealDay>=0&&state.mealDay<7)return state.mealDay;
+  return (new Date().getDay()+6)%7; // Mon=0 … Sun=6
+}
+function renderMeals(){
+  const plan=window.WEEKLY_MEALS||[];if(!plan.length||!$('mealPlan'))return;
+  const di=mealDayIndex(),today=(new Date().getDay()+6)%7,day=plan[di];
+  state.mealChecks=state.mealChecks||{};
+  $('mealDayChips').innerHTML=plan.map((d,i)=>
+    `<button type="button" class="chip${i===di?' on':''}" data-mealday="${i}">${d.day}${i===today?' • today':''}</button>`).join('');
+  document.querySelectorAll('[data-mealday]').forEach(b=>b.onclick=()=>{state.mealDay=+b.dataset.mealday;save();renderMeals();});
+  const kcal=day.meals.reduce((a,m)=>a+m[3],0),protein=day.meals.reduce((a,m)=>a+m[4],0);
+  const done=day.meals.filter((m,i)=>state.mealChecks[di+'-'+i]).length;
+  $('mealPlan').innerHTML=`<h3>${day.day} — ${esc(day.theme)} <span class="muted">(${done}/5 eaten)</span></h3>`+
+    day.meals.map((m,i)=>{const key=di+'-'+i,checked=!!state.mealChecks[key];return `
+    <div class="meal-row${checked?' done':''}">
+      <input type="checkbox" class="meal-check" data-mealcheck="${key}" ${checked?'checked':''} aria-label="Mark ${esc(m[1])} eaten">
+      <div><div class="meal-slot">${esc(m[0])}</div><div class="meal-name">${esc(m[1])}</div><div class="meal-items">${esc(m[2])}</div></div>
+      <div class="meal-macros">${m[3]} kcal<span>${m[4]}g protein</span></div>
+    </div>`;}).join('')+
+    `<div class="meal-total"><span><strong>Day total ≈ ${kcal.toLocaleString()} kcal · ${protein}g protein</strong></span><span class="muted">Week range 1,720–1,830 kcal · 124–146g protein</span></div>`;
+  document.querySelectorAll('[data-mealcheck]').forEach(c=>c.onchange=()=>{state.mealChecks[c.dataset.mealcheck]=c.checked;save();renderMeals();});
+  // Scale the template day to the user's own macro target above.
+  const target=calcMacros(state.macros,MACRO_MODES[state.macros.mode]);
+  const diff=target.calories-kcal;let scale;
+  if(diff>75){
+    const rotis=Math.max(1,Math.round(diff/110));
+    scale=`Your ${MACRO_MODES[state.macros.mode].label} target is <strong>${target.calories.toLocaleString()} kcal / ${target.protein}g protein</strong> — about ${diff} kcal above this template day. Add roughly that much carb across lunch/dinner (e.g. +${rotis} roti, or +${(rotis/2).toFixed(1).replace('.0','')} cup cooked rice, or a fruit + extra oats) rather than eating the template as-is.`;
+  }else if(diff<-75){
+    scale=`Your ${MACRO_MODES[state.macros.mode].label} target is <strong>${target.calories.toLocaleString()} kcal / ${target.protein}g protein</strong> — about ${-diff} kcal below this template day. Trim the carb portion first (¼–½ cup rice, 1 roti, or 10–20g oats), keep the protein and veg as written.`;
+  }else{
+    scale=`Your ${MACRO_MODES[state.macros.mode].label} target is <strong>${target.calories.toLocaleString()} kcal / ${target.protein}g protein</strong> — this template day lands right on it. Eat it as written.`;
+  }
+  if(protein<target.protein-10)scale+=` Protein here is ${protein}g vs your ${target.protein}g target — add 170g Greek yogurt or a protein shake on this day.`;
+  $('mealScale').innerHTML=`<div class="note light">🎯 ${scale}</div>`;
+  $('mealGrocery').innerHTML='<ul>'+(window.MEAL_GROCERY||[]).map(([h,t])=>`<li><strong>${esc(h)}:</strong> ${esc(t)}</li>`).join('')+'</ul>';
+  $('mealPrep').innerHTML='<ul>'+(window.MEAL_PREP||[]).map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>';
+  $('mealSwaps').innerHTML='<ul>'+(window.MEAL_SWAPS||[]).map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>';
+  const rb=$('mealResetBtn');if(rb)rb.onclick=()=>{state.mealChecks={};save();renderMeals();toast("Week's meal ticks reset.");};
 }
 
 // ---------- Acceptance tests (spec §24) ----------
@@ -977,6 +1021,9 @@ function runAcceptanceTests(){
     const m1=calcMacros({cw:80,gw:68,sex:'male'},MACRO_MODES.fatLoss);
     const m2=calcMacros({cw:80,gw:80,sex:'male'},MACRO_MODES.maintenance);
     const m3=calcMacros({cw:80,gw:85,sex:'male'},MACRO_MODES.muscleGain);
+    // T13 weekly meals: 7 days x 5 meals, sane totals
+    const wm=window.WEEKLY_MEALS||[];
+    T('T13 Weekly meals 7x5 totals',wm.length===7&&wm.every(d=>d.meals.length===5&&d.meals.reduce((a,m)=>a+m[3],0)>=1600&&d.meals.reduce((a,m)=>a+m[3],0)<=1950&&d.meals.reduce((a,m)=>a+m[4],0)>=115),wm.map(d=>d.day+' '+d.meals.reduce((a,m)=>a+m[3],0)+'/'+d.meals.reduce((a,m)=>a+m[4],0)+'g').join(' '));
     T('Macros 3-mode references',m1.calories===1920&&m1.protein===129&&m2.calories===2480&&m3.calories===2720&&m3.protein===170);
   }catch(err){T('Test harness error',false,String(err&&err.message||err));}
   const restored=JSON.parse(snap);

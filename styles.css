@@ -90,3 +90,18 @@ h3{font-size:15px;margin:18px 0 8px}.pill{font-size:12px;font-weight:700;padding
 .toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);z-index:80;background:#111827;color:#fff;padding:12px 18px;border-radius:999px;font-size:14px;box-shadow:var(--shadow);max-width:92vw;text-align:center}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
 @media print{.tabbar,.topbar,.actions,#setupCard,footer{display:none!important}body{padding:0}.tabpane{display:none!important}#tab-plan{display:grid!important}}
+
+/* Weekly meals */
+.meal-row{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:start;padding:12px 4px;border-top:1px solid var(--line)}
+.meal-row:first-child{border-top:0}
+.meal-check{width:24px;height:24px;margin-top:2px;accent-color:var(--teal);cursor:pointer}
+.meal-slot{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--teal)}
+.meal-name{font-weight:700;margin:2px 0}
+.meal-items{font-size:13px;color:var(--muted);line-height:1.55}
+.meal-macros{text-align:right;font-weight:800;white-space:nowrap}.meal-macros span{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.meal-row.done .meal-name,.meal-row.done .meal-items{text-decoration:line-through;opacity:.55}
+.meal-total{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px}
+.meal-details{border-top:1px solid var(--line);padding:12px 2px}
+.meal-details summary{cursor:pointer;font-weight:700;font-size:14px}
+.meal-details ul{margin:10px 0 4px;padding-left:20px;color:var(--muted);font-size:13px;line-height:1.65}
+.meal-details li{margin-bottom:6px}
