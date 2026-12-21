@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
-<link rel="stylesheet" href="styles.css?v=18" />
+<link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
 <header class="topbar">
@@ -240,13 +240,28 @@
       </div>
     </div>
 
+    <div class="card" id="dietCard">
+      <div class="card-head"><h2>🥗 Diet preferences</h2><span class="pill teal">Plan rebuilds instantly</span></div>
+      <p class="muted">Pick the cuisines you enjoy (mix as many as you like — the week rotates through them) and the proteins you eat. The weekly meal plan below is built around your choices. Nothing selected = Indian template defaults.</p>
+      <h3>Cuisines</h3>
+      <div class="chips" id="dietCuisines"></div>
+      <h3>Proteins you eat</h3>
+      <div class="chips" id="dietProteins"></div>
+      <div class="actions">
+        <button class="btn small" type="button" onclick="dietPreset('indian-nonveg')">🇮🇳 Indian non-veg</button>
+        <button class="btn small" type="button" onclick="dietPreset('vegetarian')">🌱 Vegetarian</button>
+        <button class="btn small" type="button" onclick="dietPreset('mixed')">🌍 Mixed week</button>
+      </div>
+      <p class="muted" id="dietSummary"></p>
+    </div>
+
     <div class="card" id="mealCard">
-      <div class="card-head"><h2>🍽️ Weekly meals</h2><span class="pill teal">~1,720–1,830 kcal · 124–146g protein</span></div>
-      <p class="muted">Built from your Costco template: high-protein, high-fibre staples that keep you full — chicken, shrimp, eggs, Greek yogurt, dal, edamame, oats, berries, sweet potato, veg — with rice &amp; roti kept in. Five meals a day, tick them off as you eat. Portions are cooked weight unless marked dry; kcal/protein are estimates.</p>
+      <div class="card-head"><h2>🍽️ Weekly meals</h2><span class="pill teal" id="mealRangePill">Weekly plan</span></div>
+      <p class="muted">Built around your diet preferences above, in your Costco-template style: high-protein, high-fibre meals that keep you full. Five meals a day, tick them off as you eat. Portions are cooked weight unless marked dry; kcal/protein are estimates.</p>
       <div class="chips" id="mealDayChips"></div>
       <div id="mealPlan"></div>
       <div id="mealScale"></div>
-      <details class="meal-details"><summary>🛒 Costco grocery list (1 person, 1 week)</summary><div id="mealGrocery"></div></details>
+      <details class="meal-details"><summary>🛒 Grocery list (1 person, 1 week)</summary><div id="mealGrocery"></div></details>
       <details class="meal-details"><summary>👨‍🍳 Prep in ~1 hour, twice a week</summary><div id="mealPrep"></div></details>
       <details class="meal-details"><summary>🔁 Swaps (same macros, different food)</summary><div id="mealSwaps"></div></details>
       <div class="actions"><button class="btn small" id="mealResetBtn" type="button">Reset week's ticks</button></div>
@@ -264,9 +279,9 @@
 <div id="toast" class="toast hidden"></div>
 
 <footer>AI Personal Trainer PWA — works offline • Installable on iPhone &amp; Android • Your data stays on this device • Exercise photos: free-exercise-db • Muscle anatomy: react-body-highlighter (MIT)</footer>
-<script src="exercises.js?v=18"></script><script src="images.js?v=18"></script><script src="anatomy.js?v=18"></script>
-<script src="meals.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="exercises.js?v=19"></script><script src="images.js?v=19"></script><script src="anatomy.js?v=19"></script>
+<script src="meals.js?v=19"></script>
+<script src="app.js?v=19"></script>
 <script>
 // Self-heal: if a stale/mixed cache stops the app initialising, clear caches + SW and reload fresh once.
 setTimeout(function(){
@@ -286,7 +301,7 @@ setTimeout(function(){
 <script>
 // Version check: if a newer build exists, clear stale caches/SW and reload fresh (once per version).
 (function(){
-  var APP_VERSION=18;
+  var APP_VERSION=19;
   fetch('version.txt?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
     var latest=parseInt(t,10);
     if(latest>APP_VERSION&&sessionStorage.getItem('apt_upd')!=String(latest)){

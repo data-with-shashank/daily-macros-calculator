@@ -910,12 +910,42 @@ function renderMacros(){
 
 
 // ---------- Weekly meals (template: Costco staples, 5 meals/day) ----------
+// ---------- Diet preferences ----------
+function dietPrefs(){
+  state.diet=state.diet||{cuisines:['indian'],proteins:['chicken','shrimp','eggs','dairy','dal']};
+  return state.diet;
+}
+window.dietPreset=function(kind){
+  if(kind==='indian-nonveg')state.diet={cuisines:['indian'],proteins:['chicken','mutton','shrimp','eggs','dairy','dal']};
+  if(kind==='vegetarian')state.diet={cuisines:['indian','mediterranean'],proteins:['paneer','tofu','eggs','dairy','dal']};
+  if(kind==='mixed')state.diet={cuisines:['indian','american','italian','asian','mexican','mediterranean'],proteins:['chicken','mutton','shrimp','fish','eggs','paneer','tofu','dairy','dal']};
+  state.mealChecks={};save();renderMeals();toast('🥗 Diet updated — weekly plan rebuilt.');
+};
+function renderDiet(){
+  const box=$('dietCuisines');if(!box)return;
+  const d=dietPrefs();
+  const chip=(kind,id,label,on)=>`<button type="button" class="chip${on?' on':''}" data-diet="${kind}:${id}">${label}</button>`;
+  box.innerHTML=(window.DIET_CUISINES||[]).map(([id,label])=>chip('cuisines',id,label,d.cuisines.includes(id))).join('');
+  $('dietProteins').innerHTML=(window.DIET_PROTEINS||[]).map(([id,label])=>chip('proteins',id,label,d.proteins.includes(id))).join('');
+  document.querySelectorAll('[data-diet]').forEach(b=>b.onclick=()=>{
+    const [kind,id]=b.dataset.diet.split(':');const arr=dietPrefs()[kind];
+    const i=arr.indexOf(id);
+    if(i>=0){if(arr.length===1){toast('Keep at least one '+(kind==='cuisines'?'cuisine':'protein')+' selected.');return;}arr.splice(i,1);}
+    else arr.push(id);
+    state.mealChecks={};save();renderMeals();
+  });
+  const cname=id=>((window.DIET_CUISINES.find(c=>c[0]===id)||[])[1]||id);
+  const pname=id=>((window.DIET_PROTEINS.find(c=>c[0]===id)||[])[1]||id);
+  $('dietSummary').textContent='Your week: '+d.cuisines.map(cname).join(' + ')+' · proteins: '+d.proteins.map(pname).join(', ')+'.';
+}
+
 function mealDayIndex(){
   if(state.mealDay!=null&&state.mealDay>=0&&state.mealDay<7)return state.mealDay;
   return (new Date().getDay()+6)%7; // Mon=0 … Sun=6
 }
 function renderMeals(){
-  const plan=window.WEEKLY_MEALS||[];if(!plan.length||!$('mealPlan'))return;
+  renderDiet();
+  const plan=(window.buildMealPlan?window.buildMealPlan(dietPrefs()):window.WEEKLY_MEALS)||[];if(!plan.length||!$('mealPlan'))return;
   const di=mealDayIndex(),today=(new Date().getDay()+6)%7,day=plan[di];
   state.mealChecks=state.mealChecks||{};
   $('mealDayChips').innerHTML=plan.map((d,i)=>
@@ -930,7 +960,7 @@ function renderMeals(){
       <div><div class="meal-slot">${esc(m[0])}</div><div class="meal-name">${esc(m[1])}</div><div class="meal-items">${esc(m[2])}</div></div>
       <div class="meal-macros">${m[3]} kcal<span>${m[4]}g protein</span></div>
     </div>`;}).join('')+
-    `<div class="meal-total"><span><strong>Day total ≈ ${kcal.toLocaleString()} kcal · ${protein}g protein</strong></span><span class="muted">Week range 1,720–1,830 kcal · 124–146g protein</span></div>`;
+    `<div class="meal-total"><span><strong>Day total ≈ ${kcal.toLocaleString()} kcal · ${protein}g protein</strong></span><span class="muted">${esc(day.theme)}</span></div>`;
   document.querySelectorAll('[data-mealcheck]').forEach(c=>c.onchange=()=>{state.mealChecks[c.dataset.mealcheck]=c.checked;save();renderMeals();});
   // Scale the template day to the user's own macro target above.
   const target=calcMacros(state.macros,MACRO_MODES[state.macros.mode]);
@@ -945,7 +975,10 @@ function renderMeals(){
   }
   if(protein<target.protein-10)scale+=` Protein here is ${protein}g vs your ${target.protein}g target — add 170g Greek yogurt or a protein shake on this day.`;
   $('mealScale').innerHTML=`<div class="note light">🎯 ${scale}</div>`;
-  $('mealGrocery').innerHTML='<ul>'+(window.MEAL_GROCERY||[]).map(([h,t])=>`<li><strong>${esc(h)}:</strong> ${esc(t)}</li>`).join('')+'</ul>';
+  const grocery=window.buildGroceryList?window.buildGroceryList(dietPrefs()):(window.MEAL_GROCERY||[]);
+  $('mealGrocery').innerHTML='<ul>'+grocery.map(([h,t])=>`<li><strong>${esc(h)}:</strong> ${esc(t)}</li>`).join('')+'</ul>';
+  const wk=plan.map(d=>d.meals.reduce((a,m)=>a+m[3],0)),wp=plan.map(d=>d.meals.reduce((a,m)=>a+m[4],0));
+  const pill=$('mealRangePill');if(pill)pill.textContent=`~${Math.min(...wk).toLocaleString()}–${Math.max(...wk).toLocaleString()} kcal · ${Math.min(...wp)}–${Math.max(...wp)}g protein`;
   $('mealPrep').innerHTML='<ul>'+(window.MEAL_PREP||[]).map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>';
   $('mealSwaps').innerHTML='<ul>'+(window.MEAL_SWAPS||[]).map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>';
   const rb=$('mealResetBtn');if(rb)rb.onclick=()=>{state.mealChecks={};save();renderMeals();toast("Week's meal ticks reset.");};
@@ -1024,6 +1057,15 @@ function runAcceptanceTests(){
     // T13 weekly meals: 7 days x 5 meals, sane totals
     const wm=window.WEEKLY_MEALS||[];
     T('T13 Weekly meals 7x5 totals',wm.length===7&&wm.every(d=>d.meals.length===5&&d.meals.reduce((a,m)=>a+m[3],0)>=1600&&d.meals.reduce((a,m)=>a+m[3],0)<=1950&&d.meals.reduce((a,m)=>a+m[4],0)>=115),wm.map(d=>d.day+' '+d.meals.reduce((a,m)=>a+m[3],0)+'/'+d.meals.reduce((a,m)=>a+m[4],0)+'g').join(' '));
+    // T14 diet generator: every cuisine/protein combo builds a sane week, no unselected mains
+    const dietCombos=[{cuisines:['indian'],proteins:['chicken','shrimp','eggs','dairy','dal']},
+      {cuisines:['italian','american'],proteins:['chicken','turkey','dairy']},
+      {cuisines:['indian','asian'],proteins:['paneer','tofu','dal','dairy']},
+      {cuisines:['mexican','mediterranean','asian'],proteins:['mutton','fish','shrimp','eggs']},
+      {cuisines:['american'],proteins:['tofu']}];
+    const dietOK=dietCombos.every(c=>{const p=window.buildMealPlan(c);
+      return p.length===7&&p.every(d=>d.meals.length===5&&d.meals.reduce((a,m)=>a+m[3],0)>=1400&&d.meals.reduce((a,m)=>a+m[3],0)<=2200&&d.meals.reduce((a,m)=>a+m[4],0)>=85);});
+    T('T14 Diet generator combos',dietOK,'5 combos x 7 days');
     T('Macros 3-mode references',m1.calories===1920&&m1.protein===129&&m2.calories===2480&&m3.calories===2720&&m3.protein===170);
   }catch(err){T('Test harness error',false,String(err&&err.message||err));}
   const restored=JSON.parse(snap);

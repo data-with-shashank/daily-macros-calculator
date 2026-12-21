@@ -1,4 +1,4 @@
-const CACHE = 'daily-macros-v18';
+const CACHE = 'daily-macros-v19';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './meals.js', './images.js', './anatomy.js', './exercises.js', './manifest.json', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
