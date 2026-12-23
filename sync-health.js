@@ -9,7 +9,7 @@ const fmt=d=>d.toISOString().slice(0,10);
 function cli(args){return JSON.parse(execFileSync('/opt/hatch/bin/health-cli',args,{encoding:'utf8',maxBuffer:1e8}));}
 // discover observed fields
 const fields=cli(['query','metrics','--provider','healthconnect','--list-fields']).fields.filter(f=>f.observed).map(f=>f.name);
-const want=['step_count','distance_walking_running_meters','resting_hr_average_bpm','hr_average_bpm','total_energy_burned_kcal','active_energy_burned_kcal','body_mass_average','body_fat_percentage','bmi','lean_body_mass_average','body_water_mass_average','bone_mass_average'];
+const want=['step_count','distance_walking_running_meters','resting_hr_average_bpm','hr_average_bpm','total_energy_burned_kcal','active_energy_burned_kcal','body_mass_kg','body_mass_average','body_fat_percentage','bmi','lean_body_mass_average','body_water_mass_average','bone_mass_average'];
 const use=want.filter(f=>fields.includes(f));
 let days=[];
 if(use.length){
@@ -19,7 +19,7 @@ if(use.length){
     distanceKm:x.distance_walking_running_meters!=null?+(x.distance_walking_running_meters/1000).toFixed(2):null,
     restingHr:x.resting_hr_average_bpm||null,
     energyKcal:x.total_energy_burned_kcal?Math.round(x.total_energy_burned_kcal):null,
-    weightKg:x.body_mass_average?+x.body_mass_average.toFixed(2):null,
+    weightKg:(x.body_mass_kg||x.body_mass_average)?+(x.body_mass_kg||x.body_mass_average).toFixed(2):null,
     bodyFatPct:x.body_fat_percentage?+x.body_fat_percentage.toFixed(1):null,
     bmi:x.bmi?+x.bmi.toFixed(1):null,
     leanMassKg:x.lean_body_mass_average?+x.lean_body_mass_average.toFixed(2):null,
